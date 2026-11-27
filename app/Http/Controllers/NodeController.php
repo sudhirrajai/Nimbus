@@ -60,7 +60,7 @@ class NodeController extends Controller
                         'path' => $dir . '/bin/node',
                         'npm_path' => $dir . '/bin/npm',
                         'is_active' => ($cleanVer === $activeVersion),
-                        'is_lts' => in_array($major, ['18', '20', '22']),
+                        'is_lts' => in_array($major, ['14', '16', '18', '20', '22', '24']),
                     ];
                 }
             }
@@ -73,7 +73,7 @@ class NodeController extends Controller
                     'path' => $nodePath,
                     'npm_path' => $npmPath,
                     'is_active' => true,
-                    'is_lts' => in_array(explode('.', $activeVersion)[0] ?? '', ['18', '20', '22']),
+                    'is_lts' => in_array(explode('.', $activeVersion)[0] ?? '', ['14', '16', '18', '20', '22', '24']),
                 ];
             }
 
@@ -85,25 +85,46 @@ class NodeController extends Controller
             // Available popular LTS versions for 1-click install
             $availableLts = [
                 [
+                    'major' => '24',
+                    'name' => 'Node.js 24 LTS (Active)',
+                    'codename' => 'Krypton',
+                    'description' => 'Latest LTS release with modern V8 performance, native TypeScript stripping, and ESM improvements.',
+                    'installed' => collect($installedVersions)->contains('major', '24'),
+                ],
+                [
                     'major' => '22',
-                    'name' => 'Node.js 22 LTS (Active)',
+                    'name' => 'Node.js 22 LTS (Maintenance)',
                     'codename' => 'Jod',
-                    'description' => 'Current recommended LTS release with latest ECMAScript features and V8 12.4.',
+                    'description' => 'Widely adopted LTS release with V8 12.4, require(esm) support, and strong ecosystem compatibility.',
                     'installed' => collect($installedVersions)->contains('major', '22'),
                 ],
                 [
                     'major' => '20',
                     'name' => 'Node.js 20 LTS (Maintenance)',
                     'codename' => 'Iron',
-                    'description' => 'Stable enterprise LTS release with V8 11.3 and widespread package support.',
+                    'description' => 'Stable enterprise LTS release with V8 11.3 and broad production package support.',
                     'installed' => collect($installedVersions)->contains('major', '20'),
                 ],
                 [
                     'major' => '18',
-                    'name' => 'Node.js 18 LTS (Maintenance)',
+                    'name' => 'Node.js 18 LTS (Legacy)',
                     'codename' => 'Hydrogen',
-                    'description' => 'Legacy LTS release for older applications requiring Node 18 runtime.',
+                    'description' => 'Legacy LTS release for applications requiring Node 18 runtime compatibility.',
                     'installed' => collect($installedVersions)->contains('major', '18'),
+                ],
+                [
+                    'major' => '16',
+                    'name' => 'Node.js 16 LTS (Legacy)',
+                    'codename' => 'Gallium',
+                    'description' => 'Legacy LTS release for older build pipelines, Webpack 4, and Nuxt/Next legacy apps.',
+                    'installed' => collect($installedVersions)->contains('major', '16'),
+                ],
+                [
+                    'major' => '14',
+                    'name' => 'Node.js 14 LTS (Legacy)',
+                    'codename' => 'Fermium',
+                    'description' => 'Legacy LTS runtime for older Node.js projects and node-sass compatibility.',
+                    'installed' => collect($installedVersions)->contains('major', '14'),
                 ],
             ];
 
@@ -129,7 +150,7 @@ class NodeController extends Controller
     {
         try {
             $request->validate([
-                'version' => ['required', 'string', 'regex:/^(18|20|22|24|lts|latest|[0-9]+(\.[0-9]+(\.[0-9]+)?)?)$/']
+                'version' => ['required', 'string', 'regex:/^(14|16|18|20|22|23|24|25|lts|current|latest|[0-9]+(\.[0-9]+(\.[0-9]+)?)?)$/']
             ]);
 
             $version = $request->input('version');

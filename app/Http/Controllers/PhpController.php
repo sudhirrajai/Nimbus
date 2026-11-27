@@ -678,6 +678,23 @@ BASH;
     }
 
     /**
+     * Launch a root background script outside PHP-FPM's systemd cgroup without relying on `at`.
+     */
+    private function launchDetachedRootScript(string $scriptPath, string $unitPrefix): void
+    {
+        $escapedScript = escapeshellarg($scriptPath);
+        $unitName = $unitPrefix . '-' . time() . '-' . mt_rand(100, 999);
+
+        $output = [];
+        $returnCode = 0;
+        exec("command -v systemd-run >/dev/null 2>&1 && sudo systemd-run --unit=" . escapeshellarg($unitName) . " --collect --quiet bash {$escapedScript} </dev/null >/dev/null 2>&1", $output, $returnCode);
+
+        if ($returnCode !== 0) {
+            exec("sudo nohup setsid bash {$escapedScript} </dev/null >/dev/null 2>&1 &");
+        }
+    }
+
+    /**
      * Start background installation of a PHP version
      */
     public function installPhpVersion(Request $request)
@@ -690,7 +707,7 @@ BASH;
             $version = $request->input('version');
 
             // Validate that version is one of supported
-            if (!in_array($version, ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5'])) {
+            if (!in_array($version, $this->supportedVersions)) {
                 return response()->json(['error' => 'Unsupported PHP version'], 400);
             }
 
@@ -700,26 +717,29 @@ BASH;
 
             $lockFile = storage_path('logs/php_install.lock');
             if (file_exists($lockFile)) {
-                $lockContent = file_get_contents($lockFile);
-                return response()->json([
-                    'error' => "Another PHP installation is in progress: {$lockContent}. Please wait for it to complete."
-                ], 409);
+                // Clear stale lock if older than 30 minutes and no install script is running
+                $isStale = (time() - @filemtime($lockFile)) > 1800;
+                $running = trim(shell_exec("pgrep -f 'install_php_' 2>/dev/null") ?? '');
+                if ($isStale && empty($running)) {
+                    @unlink($lockFile);
+                } else {
+                    $lockContent = file_get_contents($lockFile);
+                    return response()->json([
+                        'error' => "Another PHP installation is in progress: {$lockContent}. Please wait for it to complete."
+                    ], 409);
+                }
             }
 
             // Create lock file
             file_put_contents($lockFile, "Installing PHP {$version}");
 
-            // Clean up any previous done file using sudo to bypass sticky bit
-            try {
-                $this->executeSudoCommand("rm -f /tmp/nimbus_php_install_done");
-            } catch (\Exception $e) {
-                \Log::warning("Could not delete old php install done file: " . $e->getMessage());
-            }
+            $statusFile = storage_path('logs/php_install.status');
+            @unlink($statusFile);
+            @unlink('/tmp/nimbus_php_install_done');
 
             // Log file paths
             $logFile = storage_path('logs/php_install.log');
-            file_put_contents($logFile, "=== PHP {$version} Installation Started ===\n");
-            file_put_contents($logFile, "Time: " . date('Y-m-d H:i:s') . "\n\n", FILE_APPEND);
+            file_put_contents($logFile, "=== PHP {$version} Installation Started ===\nTime: " . date('Y-m-d H:i:s') . "\n\n");
 
             // Script path
             $scriptPath = storage_path('app/install_php_' . $version . '.sh');
@@ -727,23 +747,40 @@ BASH;
             // Build bash script content
             $scriptContent = <<<BASH
 #!/bin/bash
+exec >> "{$logFile}" 2>&1
+chmod 644 "{$logFile}" 2>/dev/null || true
+
 export DEBIAN_FRONTEND=noninteractive
 export NEEDRESTART_MODE=a
 export NEEDRESTART_SUSPEND=1
 
+INSTALL_STATUS="failed"
+cleanup() {
+    echo "\$INSTALL_STATUS" > "{$statusFile}"
+    chmod 644 "{$statusFile}" 2>/dev/null || true
+    rm -f "{$lockFile}" /usr/sbin/policy-rc.d
+}
+trap cleanup EXIT
+
 # Prevent services from restarting automatically during apt-get
-echo -e '#!/bin/sh\\nexit 101' | sudo tee /usr/sbin/policy-rc.d > /dev/null
-sudo chmod +x /usr/sbin/policy-rc.d
+echo -e '#!/bin/sh\\nexit 101' > /usr/sbin/policy-rc.d
+chmod +x /usr/sbin/policy-rc.d
 
 # Wait for apt lock
-while sudo fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1 || sudo fuser /var/lib/apt/lists/lock >/dev/null 2>&1; do
+WAIT_COUNT=0
+while fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1; do
     echo "Waiting for other apt process to finish..."
     sleep 2
+    WAIT_COUNT=\$((WAIT_COUNT + 1))
+    if [ \$WAIT_COUNT -ge 90 ]; then
+        echo "ERROR: Timed out waiting for apt lock."
+        exit 1
+    fi
 done
 
 # Clean up broken installations
-sudo dpkg --configure -a 2>&1
-sudo apt-get install -f -y 2>&1
+dpkg --configure -a </dev/null || true
+apt-get install -f -y </dev/null || true
 
 echo "Checking PHP repository..."
 if ! grep -q "ondrej/php" /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null && ! grep -q "sury.org" /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null; then
@@ -761,45 +798,50 @@ if ! grep -q "ondrej/php" /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev
             DEBIAN_DIST="bookworm"
         fi
         echo "Adding Ondřej Surý PHP repository for Debian (\$DEBIAN_DIST)..."
-        sudo mkdir -p /etc/apt/keyrings
-        curl -fsSL https://packages.sury.org/php/apt.gpg | sudo gpg --dearmor --yes -o /etc/apt/keyrings/sury-php.gpg
-        echo "deb [signed-by=/etc/apt/keyrings/sury-php.gpg] https://packages.sury.org/php/ \${DEBIAN_DIST} main" | sudo tee /etc/apt/sources.list.d/sury-php.list > /dev/null
+        mkdir -p /etc/apt/keyrings
+        curl -fsSL https://packages.sury.org/php/apt.gpg | gpg --dearmor --yes -o /etc/apt/keyrings/sury-php.gpg
+        echo "deb [signed-by=/etc/apt/keyrings/sury-php.gpg] https://packages.sury.org/php/ \${DEBIAN_DIST} main" > /etc/apt/sources.list.d/sury-php.list
     else
         echo "Adding ondrej/php repository..."
-        sudo add-apt-repository -y ppa:ondrej/php 2>&1
+        add-apt-repository -y ppa:ondrej/php </dev/null || { echo "ERROR: Failed to add ondrej/php PPA."; exit 1; }
     fi
 fi
 
 echo "Updating package lists..."
-sudo apt-get update 2>&1
+apt-get update </dev/null || { echo "ERROR: apt-get update failed."; exit 1; }
 
 echo "Installing PHP {$version}..."
-sudo apt-get install -y php{$version}-fpm php{$version}-cli php{$version}-mysql php{$version}-curl php{$version}-gd php{$version}-mbstring php{$version}-zip php{$version}-xml php{$version}-intl php{$version}-sqlite3 2>&1
-sudo apt-get install -y php{$version}-opcache php{$version}-bcmath 2>/dev/null || true
+apt-get install -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" \
+    php{$version}-fpm php{$version}-cli php{$version}-mysql php{$version}-curl php{$version}-gd \
+    php{$version}-mbstring php{$version}-zip php{$version}-xml php{$version}-intl php{$version}-sqlite3 </dev/null || {
+    echo "ERROR: Failed to install PHP {$version} packages."
+    exit 1
+}
+apt-get install -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" \
+    php{$version}-opcache php{$version}-bcmath </dev/null 2>/dev/null || true
 
 echo "Configuring systemd override for PHP-FPM {$version}..."
-sudo mkdir -p "/etc/systemd/system/php{$version}-fpm.service.d"
-sudo tee "/etc/systemd/system/php{$version}-fpm.service.d/nimbus.conf" << 'SYSTEMD'
+mkdir -p "/etc/systemd/system/php{$version}-fpm.service.d"
+cat << 'SYSTEMD' > "/etc/systemd/system/php{$version}-fpm.service.d/nimbus.conf"
 [Service]
-ReadWritePaths=/usr/local/nimbus /var/www /usr/share/adminer /etc/nginx /etc/php /etc/supervisor /etc/letsencrypt /etc/postfix /etc/dovecot
+ReadWritePaths=-/usr/local/nimbus -/var/www -/usr/share/adminer -/etc/nginx -/etc/php -/etc/supervisor -/etc/letsencrypt -/etc/postfix -/etc/dovecot -/etc/roundcube -/etc/opendkim -/etc/nimbus
 SYSTEMD
 
-# Clean up policy-rc.d
-sudo rm -f /usr/sbin/policy-rc.d
+# Clean up policy-rc.d before starting service
+rm -f /usr/sbin/policy-rc.d
 
-sudo systemctl daemon-reload 2>&1
-sudo systemctl enable php{$version}-fpm 2>&1
-sudo systemctl restart php{$version}-fpm 2>&1
+systemctl daemon-reload
+systemctl enable php{$version}-fpm
+systemctl restart php{$version}-fpm
 
+INSTALL_STATUS="completed"
 echo "PHP {$version} installation complete!"
-echo "done" > /tmp/nimbus_php_install_done
 BASH;
 
             File::put($scriptPath, $scriptContent);
             chmod($scriptPath, 0755);
 
-            // Execute script in background using at command (runs outside PHP-FPM systemd namespace)
-            exec("echo 'bash " . escapeshellarg($scriptPath) . " > " . escapeshellarg($logFile) . " 2>&1' | sudo at now 2>&1");
+            $this->launchDetachedRootScript($scriptPath, 'nimbus-php-install');
 
             return response()->json([
                 'success' => true,
@@ -818,13 +860,20 @@ BASH;
     public function getPhpInstallStatus()
     {
         $lockFile = storage_path('logs/php_install.lock');
+        $statusFile = storage_path('logs/php_install.status');
         $logFile = storage_path('logs/php_install.log');
-        
+
         $status = 'idle';
         if (file_exists($lockFile)) {
             $status = 'installing';
+        } elseif (file_exists($statusFile)) {
+            $recorded = trim(file_get_contents($statusFile));
+            if (in_array($recorded, ['completed', 'failed'])) {
+                $status = $recorded;
+            }
+            @unlink($statusFile);
         }
-        
+
         if ($status === 'installing' && file_exists('/tmp/nimbus_php_install_done')) {
             @unlink($lockFile);
             try {
@@ -832,7 +881,7 @@ BASH;
             } catch (\Exception $e) {
                 // Ignore
             }
-            $status = 'idle';
+            $status = 'completed';
         }
         
         $log = '';
@@ -998,26 +1047,28 @@ BASH;
 
             $lockFile = storage_path('logs/php_ext_install.lock');
             if (file_exists($lockFile)) {
-                $lockContent = file_get_contents($lockFile);
-                return response()->json([
-                    'error' => "Another PHP extension installation is in progress: {$lockContent}. Please wait."
-                ], 409);
+                $isStale = (time() - @filemtime($lockFile)) > 1800;
+                $running = trim(shell_exec("pgrep -f 'install_php_ext_' 2>/dev/null") ?? '');
+                if ($isStale && empty($running)) {
+                    @unlink($lockFile);
+                } else {
+                    $lockContent = file_get_contents($lockFile);
+                    return response()->json([
+                        'error' => "Another PHP extension installation is in progress: {$lockContent}. Please wait."
+                    ], 409);
+                }
             }
 
             // Create lock file
             file_put_contents($lockFile, "Installing {$extension} for PHP {$version}");
 
-            // Clean up any previous done file using sudo to bypass sticky bit
-            try {
-                $this->executeSudoCommand("rm -f /tmp/nimbus_php_ext_install_done");
-            } catch (\Exception $e) {
-                \Log::warning("Could not delete old php ext install done file: " . $e->getMessage());
-            }
+            $statusFile = storage_path('logs/php_ext_install.status');
+            @unlink($statusFile);
+            @unlink('/tmp/nimbus_php_ext_install_done');
 
             // Log file paths
             $logFile = storage_path('logs/php_ext_install.log');
-            file_put_contents($logFile, "=== PHP {$version} Extension {$extension} Installation Started ===\n");
-            file_put_contents($logFile, "Time: " . date('Y-m-d H:i:s') . "\n\n", FILE_APPEND);
+            file_put_contents($logFile, "=== PHP {$version} Extension {$extension} Installation Started ===\nTime: " . date('Y-m-d H:i:s') . "\n\n");
 
             // Script path
             $scriptPath = storage_path('app/install_php_ext_' . $version . '_' . $extension . '.sh');
@@ -1025,43 +1076,62 @@ BASH;
             // Build bash script content
             $scriptContent = <<<BASH
 #!/bin/bash
+exec >> "{$logFile}" 2>&1
+chmod 644 "{$logFile}" 2>/dev/null || true
+
 export DEBIAN_FRONTEND=noninteractive
 export NEEDRESTART_MODE=a
 export NEEDRESTART_SUSPEND=1
 
+INSTALL_STATUS="failed"
+cleanup() {
+    echo "\$INSTALL_STATUS" > "{$statusFile}"
+    chmod 644 "{$statusFile}" 2>/dev/null || true
+    rm -f "{$lockFile}" /usr/sbin/policy-rc.d
+}
+trap cleanup EXIT
+
 # Prevent services from restarting automatically during apt-get
-echo -e '#!/bin/sh\\nexit 101' | sudo tee /usr/sbin/policy-rc.d > /dev/null
-sudo chmod +x /usr/sbin/policy-rc.d
+echo -e '#!/bin/sh\\nexit 101' > /usr/sbin/policy-rc.d
+chmod +x /usr/sbin/policy-rc.d
 
 # Wait for apt lock
-while sudo fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1 || sudo fuser /var/lib/apt/lists/lock >/dev/null 2>&1; do
+WAIT_COUNT=0
+while fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1; do
     echo "Waiting for other apt process to finish..."
     sleep 2
+    WAIT_COUNT=\$((WAIT_COUNT + 1))
+    if [ \$WAIT_COUNT -ge 90 ]; then
+        echo "ERROR: Timed out waiting for apt lock."
+        exit 1
+    fi
 done
 
 # Clean up broken installations
-sudo dpkg --configure -a 2>&1
-sudo apt-get install -f -y 2>&1
+dpkg --configure -a </dev/null || true
+apt-get install -f -y </dev/null || true
 
 echo "Installing extension php{$version}-{$extension}..."
-sudo apt-get update 2>&1
-sudo apt-get install -y php{$version}-{$extension} 2>&1
+apt-get update </dev/null || { echo "ERROR: apt-get update failed."; exit 1; }
+apt-get install -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" php{$version}-{$extension} </dev/null || {
+    echo "ERROR: Failed to install php{$version}-{$extension}."
+    exit 1
+}
 
 # Clean up policy-rc.d
-sudo rm -f /usr/sbin/policy-rc.d
+rm -f /usr/sbin/policy-rc.d
 
 echo "Restarting PHP {$version} FPM..."
-sudo systemctl restart php{$version}-fpm 2>&1
+systemctl restart php{$version}-fpm
 
+INSTALL_STATUS="completed"
 echo "Extension php{$version}-{$extension} installation complete!"
-echo "done" > /tmp/nimbus_php_ext_install_done
 BASH;
 
             File::put($scriptPath, $scriptContent);
             chmod($scriptPath, 0755);
 
-            // Execute script in background using at command (runs outside PHP-FPM systemd namespace)
-            exec("echo 'bash " . escapeshellarg($scriptPath) . " > " . escapeshellarg($logFile) . " 2>&1' | sudo at now 2>&1");
+            $this->launchDetachedRootScript($scriptPath, 'nimbus-php-ext-install');
 
             return response()->json([
                 'success' => true,
@@ -1080,13 +1150,20 @@ BASH;
     public function getExtensionInstallStatus($version)
     {
         $lockFile = storage_path('logs/php_ext_install.lock');
+        $statusFile = storage_path('logs/php_ext_install.status');
         $logFile = storage_path('logs/php_ext_install.log');
-        
+
         $status = 'idle';
         if (file_exists($lockFile)) {
             $status = 'installing';
+        } elseif (file_exists($statusFile)) {
+            $recorded = trim(file_get_contents($statusFile));
+            if (in_array($recorded, ['completed', 'failed'])) {
+                $status = $recorded;
+            }
+            @unlink($statusFile);
         }
-        
+
         if ($status === 'installing' && file_exists('/tmp/nimbus_php_ext_install_done')) {
             @unlink($lockFile);
             try {
@@ -1094,7 +1171,7 @@ BASH;
             } catch (\Exception $e) {
                 // Ignore
             }
-            $status = 'idle';
+            $status = 'completed';
         }
         
         $log = '';
@@ -1114,6 +1191,8 @@ BASH;
     public function updateGlobalPhpVersion(Request $request)
     {
         try {
+            set_time_limit(0);
+
             $request->validate([
                 'php_version' => 'required|string|regex:/^[0-9]+\.[0-9]+$/'
             ]);
@@ -1139,6 +1218,7 @@ BASH;
             $updatedDomains = [];
             $skippedDomains = [];
             $failedDomains = [];
+            $backups = [];
 
             foreach ($directories as $dirPath) {
                 $domain = basename($dirPath);
@@ -1161,15 +1241,16 @@ BASH;
                     // Create backup
                     $backupPath = $configPath . '.backup.' . date('Y-m-d-His');
                     $this->executeSudoCommand("cp " . escapeshellarg($configPath) . " " . escapeshellarg($backupPath));
+                    $backups[$configPath] = $backupPath;
 
                     // Read Nginx config
                     $output = [];
                     exec("sudo cat " . escapeshellarg($configPath) . " 2>/dev/null", $output);
                     $configContent = implode("\n", $output);
 
-                    // Update isolated pool and replace fastcgi_pass socket path
-                    $domainPath = $this->basePath . $domain;
-                    \App\Services\SiteIsolationService::createOrUpdatePool($domain, $domainPath, $phpVersion);
+                    // Update isolated pool (defer service reload until after all sites are updated)
+                    $domainPath = $basePath . $domain;
+                    \App\Services\SiteIsolationService::createOrUpdatePool($domain, $domainPath, $phpVersion, false);
                     $newSock = \App\Services\SiteIsolationService::socketPath($domain, $phpVersion);
 
                     $pattern = '/fastcgi_pass\s+unix:[^;]+\.sock;/';
@@ -1177,32 +1258,44 @@ BASH;
                     $newConfigContent = preg_replace($pattern, $replacement, $configContent);
 
                     // Write to temp file then move to Nginx config directory
-                    $tempPath = "/tmp/nginx_{$domain}_" . time() . ".conf";
+                    $tempPath = "/tmp/nginx_{$domain}_" . time() . "_" . mt_rand(100, 999) . ".conf";
                     file_put_contents($tempPath, $newConfigContent);
-                    
-                    $this->executeSudoCommand("cp {$tempPath} {$configPath}");
-                    $this->executeSudoCommand("chmod 644 {$configPath}");
-                    unlink($tempPath);
 
-                    // Verify configuration
-                    try {
-                        $this->executeSudoCommand("nginx -t");
-                        $this->executeSudoCommand("rm -f " . escapeshellarg($backupPath));
-                        $updatedDomains[] = $domain;
-                    } catch (\Exception $nginxEx) {
-                        // Rollback on config error
-                        $this->executeSudoCommand("cp " . escapeshellarg($backupPath) . " " . escapeshellarg($configPath));
-                        $this->executeSudoCommand("rm -f " . escapeshellarg($backupPath));
-                        $failedDomains[] = "$domain (Nginx test failed)";
-                    }
+                    $this->executeSudoCommand("cp " . escapeshellarg($tempPath) . " " . escapeshellarg($configPath));
+                    $this->executeSudoCommand("chmod 644 " . escapeshellarg($configPath));
+                    @unlink($tempPath);
+
+                    $updatedDomains[] = $domain;
                 } catch (\Exception $domainEx) {
                     $failedDomains[] = "$domain (" . $domainEx->getMessage() . ")";
                 }
             }
 
-            // Reload Nginx if any updates succeeded
+            // Ensure target PHP-FPM service is active/reloaded once
+            exec("sudo systemctl is-active --quiet php{$phpVersion}-fpm", $activeOut, $activeCode);
+            if ($activeCode === 0) {
+                $this->executeSudoCommand("systemctl reload php{$phpVersion}-fpm");
+            } else {
+                $this->executeSudoCommand("systemctl enable --now php{$phpVersion}-fpm");
+            }
+
+            // Verify Nginx configuration once and reload, or roll back all modified configs
             if (count($updatedDomains) > 0) {
-                $this->executeSudoCommand("systemctl reload nginx");
+                try {
+                    $this->executeSudoCommand("nginx -t");
+                    foreach ($backups as $backupPath) {
+                        @exec("sudo rm -f " . escapeshellarg($backupPath));
+                    }
+                    $this->executeSudoCommand("systemctl reload nginx");
+                } catch (\Exception $nginxEx) {
+                    foreach ($backups as $configPath => $backupPath) {
+                        @exec("sudo cp " . escapeshellarg($backupPath) . " " . escapeshellarg($configPath));
+                        @exec("sudo rm -f " . escapeshellarg($backupPath));
+                    }
+                    return response()->json([
+                        'error' => 'Nginx configuration validation failed; all site configs were rolled back. ' . $nginxEx->getMessage()
+                    ], 422);
+                }
             }
 
             $message = "Global PHP version set to {$phpVersion}. ";

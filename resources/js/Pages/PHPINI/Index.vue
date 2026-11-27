@@ -1030,11 +1030,15 @@ const startVersionInstallPolling = () => {
     try {
       const res = await axios.get('/php/versions/install-status')
       versionInstallLog.value = res.data.log
-      if (res.data.status === 'idle') {
+      if (res.data.status !== 'installing') {
         clearInterval(versionInstallTimer.value)
         versionInstallTimer.value = null
         versionInstalling.value = false
-        showAlert('success', 'PHP installation process complete!')
+        if (res.data.status === 'failed') {
+          showAlert('danger', 'PHP installation failed. Check the installation log for details.')
+        } else {
+          showAlert('success', 'PHP installation process complete!')
+        }
         loadPhpVersions()
       }
     } catch (err) {

@@ -15,7 +15,7 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
-INSTALLER_VERSION="1.2.4"
+INSTALLER_VERSION="1.2.5"
 
 # Configuration
 NIMBUS_DIR="/usr/local/nimbus"
@@ -191,7 +191,7 @@ echo "║     ██║╚██╗██║██║██║╚██╔╝█
 echo "║     ██║ ╚████║██║██║ ╚═╝ ██║██████╔╝╚██████╔╝███████║        ║"
 echo "║     ╚═╝  ╚═══╝╚═╝╚═╝     ╚═╝╚═════╝  ╚═════╝ ╚══════╝        ║"
 echo "║                                                              ║"
-echo "║              Control Panel Installer v1.2.4                  ║"
+echo "║              Control Panel Installer v1.2.5                  ║"
 echo "║                                                              ║"
 echo "╚══════════════════════════════════════════════════════════════╝"
 echo -e "${NC}"

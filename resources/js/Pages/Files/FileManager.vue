@@ -2665,7 +2665,7 @@ const bulkZip = async () => {
     showAlert('success', 'Zip created')
     selectedItems.value = []
     loadFiles(true)
-  } catch (err) { showAlert('danger', 'Zip failed') }
+  } catch (err) { showAlert('danger', err.response?.data?.error || 'Zip failed') }
 }
 
 const bulkCopyMove = (action) => {

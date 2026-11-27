@@ -1,11 +1,12 @@
 {
-  "version": "1.2.4",
-  "release_date": "2026-11-15",
-  "sha256": "16f85ee8b0a9001a2e883b54c0593f6f3aaba2621d009817c33d8369c0b0493b",
+  "version": "1.2.5",
+  "release_date": "2026-11-27",
+  "sha256": "b9d56ac7cadf3a8880c58449d1d28b47345f04390a52e8eee1341d77bca580cf",
   "changelog": [
-    "Debian Compatibility: Fixed package installation on Debian 13 (Trixie) by conditionally resolving software-properties-common only on supported platforms",
-    "Installer: Updated installer banner to v1.2.4 and added intelligent Sury PHP repository fallback for emerging Debian codenames",
-    "PHP Manager: Added robust repository verification fallback in automated PHP version provisioning"
+    "File Manager: Fixed ZIP archive creation across all scopes (global, projects, and domains) by wrapping cd && zip inside bash -c",
+    "PHP Manager: Fixed PHP version and extension installations getting stuck by replacing at-daemon dependency with detached systemd-run/nohup execution and status tracking",
+    "PHP Manager: Fixed global PHP version switching timing out/getting stuck and corrected pool basePath resolution",
+    "Node.js Manager: Added Node.js 24 LTS, 16 LTS, and 14 LTS alongside 22, 20, and 18 LTS with expanded version validation"
   ],
   "commands": [
     "php artisan migrate --force",

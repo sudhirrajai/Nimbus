@@ -117,7 +117,7 @@ class SiteIsolationService
     /**
      * Create isolated ondemand PHP-FPM pool for the domain.
      */
-    public static function createOrUpdatePool(string $domain, string $basePath, string $phpVersion = '8.3'): bool
+    public static function createOrUpdatePool(string $domain, string $basePath, string $phpVersion = '8.3', bool $reloadService = true): bool
     {
         $slug = self::slug($domain);
         $username = self::siteUser($domain);
@@ -156,7 +156,9 @@ CONF;
 
         self::executeSudo("mv " . escapeshellarg($tempPath) . " " . escapeshellarg($poolFile));
         self::executeSudo("chmod 644 " . escapeshellarg($poolFile));
-        self::executeSudo("systemctl reload php{$phpVersion}-fpm");
+        if ($reloadService) {
+            self::executeSudo("systemctl reload php{$phpVersion}-fpm");
+        }
 
         Log::info("Created isolated PHP pool for {$domain} at {$poolFile}");
         return true;

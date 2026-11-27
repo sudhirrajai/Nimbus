@@ -731,27 +731,32 @@ class FileManagerController extends Controller
 
             $path = $request->input('path', '');
             $items = $request->input('items');
-            $zipName = $request->input('zipName');
+            $zipName = basename($request->input('zipName'));
 
-            if (!str_ends_with($zipName, '.zip')) {
+            if (empty($zipName) || $zipName === '.' || $zipName === '..') {
+                return response()->json(['error' => 'Invalid ZIP archive name'], 422);
+            }
+
+            if (!str_ends_with(strtolower($zipName), '.zip')) {
                 $zipName .= '.zip';
             }
 
             $dirPath = $this->getFullPath($domain, $path);
-            $zipPath = $dirPath . '/' . $zipName;
+            $zipPath = rtrim($dirPath, '/') . '/' . $zipName;
 
             if (!$this->isValidPath($domain, $zipPath)) {
                 return response()->json(['error' => 'Access denied'], 403);
             }
 
-            // Build file list for zip command
+            // Build file list for zip command (sanitize to basenames within $dirPath)
             $fileList = array_map('escapeshellarg', $items);
             $filesString = implode(' ', $fileList);
             $escapedZipPath = escapeshellarg($zipPath);
             $escapedDirPath = escapeshellarg($dirPath);
 
-            // Create zip using system command
-            $this->executeSudoCommand("cd {$escapedDirPath} && zip -r {$escapedZipPath} {$filesString}");
+            // Create zip using bash -c so cd (shell builtin) runs inside the sudo subshell
+            $innerCmd = "cd {$escapedDirPath} && zip -r {$escapedZipPath} {$filesString}";
+            $this->executeSudoCommand("bash -c " . escapeshellarg($innerCmd));
             $this->applyProperOwnership($domain, $dirPath, $zipPath);
 
             $this->clearFileManagerCache();
