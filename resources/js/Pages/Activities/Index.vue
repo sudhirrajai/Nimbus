@@ -38,11 +38,8 @@
             <div class="card-body p-3">
               <div class="row g-2">
                 <!-- Search -->
-                <div class="col-md-4">
-                  <div class="input-group input-group-sm">
-                    <span class="input-group-text text-body"><i class="material-symbols-rounded text-sm">search</i></span>
-                    <input v-model="filters.search" type="text" class="form-control" placeholder="Search by email, IP, description..." @input="debouncedFetch">
-                  </div>
+                <div class="col-md-auto d-flex align-items-center">
+                  <ExpandableSearch v-model="filters.search" placeholder="Search by email, IP, description..." @input="debouncedFetch" @clear="debouncedFetch" />
                 </div>
 
                 <!-- Service Filter -->

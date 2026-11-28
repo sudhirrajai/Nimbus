@@ -229,9 +229,7 @@
                   <span class="badge bg-white text-primary text-xxs font-weight-bold">{{ filteredBackups.length }}</span>
                 </div>
                 <div class="d-flex gap-2 align-items-center flex-wrap">
-                  <div class="input-group input-group-sm input-group-outline custom-header-search rounded-3" style="width: 190px;">
-                    <input type="text" v-model="searchQuery" class="form-control form-control-sm px-2" placeholder="Search target or file...">
-                  </div>
+                  <ExpandableSearch v-model="searchQuery" placeholder="Search target or file..." />
                   <!-- Project / Domain Filter -->
                   <select v-model="filterDomain" class="form-select form-select-sm custom-header-select" style="min-width: 150px; max-width: 190px;">
                     <option value="all">All Projects</option>

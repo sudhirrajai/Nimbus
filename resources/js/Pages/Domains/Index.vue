@@ -86,34 +86,28 @@
                   </div>
                 </div>
 
-                <!-- Right: Expand All & Search -->
-                <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                <!-- Right: Expand All & Animated Expandable Search (Single Line) -->
+                <div class="d-flex flex-nowrap align-items-center gap-2 ms-auto">
                   <!-- Expand All / Collapse All (Grouped View only) -->
                   <button 
                     v-if="activeTab === 'grouped' && hasAnySubdomains" 
                     type="button" 
-                    class="btn btn-outline-secondary btn-sm mb-0 px-2 py-1 text-xs d-flex align-items-center gap-1"
+                    class="btn btn-outline-secondary btn-sm mb-0 px-2 py-1 text-xs d-flex align-items-center gap-1 text-nowrap flex-shrink-0 expand-all-btn"
+                    :class="{ 'is-expanded': allExpanded }"
                     @click="toggleExpandAll"
                     :title="allExpanded ? 'Collapse all subdomains' : 'Expand all subdomains'"
                   >
-                    <i class="material-symbols-rounded text-xs">{{ allExpanded ? 'unfold_less' : 'unfold_more' }}</i>
-                    {{ allExpanded ? 'Collapse All' : 'Expand All' }}
+                    <i class="material-symbols-rounded text-xs expand-all-icon">{{ allExpanded ? 'unfold_less' : 'unfold_more' }}</i>
+                    <span>{{ allExpanded ? 'Collapse All' : 'Expand All' }}</span>
                   </button>
 
-                  <!-- Search input -->
-                  <div class="input-group input-group-sm" style="min-width: 180px; max-width: 240px;">
-                    <span class="input-group-text text-body"><i class="material-symbols-rounded text-sm">search</i></span>
-                    <input 
-                      v-model="searchQuery" 
-                      type="text" 
-                      class="form-control" 
-                      placeholder="Search domains..."
-                      @input="currentPage = 1"
-                    >
-                    <button v-if="searchQuery" class="btn btn-link text-secondary p-0 px-2 mb-0" type="button" @click="searchQuery = ''">
-                      <i class="material-symbols-rounded text-xs">close</i>
-                    </button>
-                  </div>
+                  <!-- Animated Expandable Search -->
+                  <ExpandableSearch
+                    v-model="searchQuery"
+                    placeholder="Search domains..."
+                    @input="currentPage = 1"
+                    @clear="currentPage = 1"
+                  />
                 </div>
 
               </div>
@@ -928,7 +922,7 @@
 
 <script setup>
 import MainLayout from '@/Layouts/MainLayout.vue'
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, nextTick } from 'vue'
 import axios from 'axios'
 import { Head, router, usePage } from '@inertiajs/vue3'
 
@@ -945,6 +939,35 @@ const activeTab = ref('grouped') // 'grouped' (default) | 'flat'
 const expandedDomains = ref(new Set())
 const loadedDetails = ref(new Set())
 const searchQuery = ref("")
+const domainSearchExpanded = ref(false)
+const domainSearchRef = ref(null)
+const domainSearchInput = ref(null)
+
+const openDomainSearch = () => {
+  domainSearchExpanded.value = true
+  nextTick(() => {
+    domainSearchInput.value?.focus()
+  })
+}
+
+const clearAndCloseDomainSearch = () => {
+  searchQuery.value = ""
+  currentPage.value = 1
+  domainSearchExpanded.value = false
+  domainSearchInput.value?.blur()
+}
+
+const handleDomainSearchBlur = () => {
+  if (!searchQuery.value) {
+    domainSearchExpanded.value = false
+  }
+}
+
+const handleDomainSearchClickOutside = (event) => {
+  if (domainSearchRef.value && !domainSearchRef.value.contains(event.target) && !searchQuery.value) {
+    domainSearchExpanded.value = false
+  }
+}
 const currentPage = ref(1)
 const itemsPerPage = ref(10)
 const serverIp = ref("")
@@ -982,6 +1005,11 @@ const alert = ref({
 
 onMounted(() => {
   loadDomains()
+  document.addEventListener('click', handleDomainSearchClickOutside)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleDomainSearchClickOutside)
 })
 
 const showAlert = (type, message) => {

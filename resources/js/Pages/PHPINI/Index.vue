@@ -429,9 +429,7 @@
                         </option>
                       </select>
                     </div>
-                    <div class="input-group input-group-outline" style="max-width: 200px;">
-                      <input v-model="extSearchQuery" type="text" class="form-control" placeholder="Search extensions..." style="padding: 0.35rem 0.5rem;" />
-                    </div>
+                    <ExpandableSearch v-model="extSearchQuery" placeholder="Search extensions..." />
                   </div>
                 </div>
               </div>

@@ -273,14 +273,13 @@
                     </ul>
                   </div>
                   <div class="vr bg-gray-300 my-2" style="width: 1px;"></div>
-                  <div class="search-input-box">
-                    <i class="material-symbols-rounded text-sm text-secondary">search</i>
-                    <input ref="searchInput" v-model="searchQuery" type="text" class="form-control border-0 bg-transparent ps-1" 
-                      placeholder="Search files..." @keyup.enter="handleSearch" />
-                    <button v-if="searchQuery" class="btn btn-link p-0 m-0 me-2" @click="searchQuery = ''; isSearching = false; loadFiles()">
-                      <i class="material-symbols-rounded text-sm text-secondary">close</i>
-                    </button>
-                  </div>
+                  <ExpandableSearch
+                    ref="searchInput"
+                    v-model="searchQuery"
+                    placeholder="Search files..."
+                    @enter="handleSearch"
+                    @clear="isSearching = false; loadFiles()"
+                  />
                 </div>
                 
                 <!-- Toggle Switches Container (In-depth & Hidden) -->

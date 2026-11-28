@@ -198,10 +198,7 @@
             <div class="card-header pb-0">
               <div class="d-flex justify-content-between align-items-center">
                 <div class="d-flex align-items-center gap-3">
-                  <div class="input-group input-group-sm">
-                    <span class="input-group-text text-body"><i class="material-symbols-rounded text-sm">search</i></span>
-                    <input ref="searchInput" v-model="searchQuery" type="text" class="form-control" placeholder="Search domains...">
-                  </div>
+                  <ExpandableSearch ref="searchInput" v-model="searchQuery" placeholder="Search domains..." />
                   <span class="badge bg-gradient-primary">{{ filteredDomains.length }} domains</span>
                   <button class="btn btn-icon-only btn-rounded bg-white mb-0 shadow-sm border" @click="showShortcutsHelp = true" title="Keyboard Shortcuts (F1 or ?)" style="width: 32px; height: 32px; min-width: 32px; display: flex; align-items: center; justify-content: center;">
                     <i class="material-symbols-rounded text-md text-dark">keyboard</i>

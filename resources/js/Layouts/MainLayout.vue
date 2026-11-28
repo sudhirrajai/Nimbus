@@ -22,7 +22,7 @@
         </div>
       </div>
 
-      <div class="container-fluid px-2 px-sm-3 py-2 flex-grow-1 position-relative z-index-1">
+      <div class="container-fluid px-2 px-sm-3 py-2 flex-grow-1 position-relative">
         <slot />
       </div>
 

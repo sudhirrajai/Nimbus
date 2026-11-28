@@ -179,10 +179,7 @@
                 <p class="text-xs text-secondary mb-0">Live PM2 processes running on the server daemon</p>
               </div>
               <div class="d-flex align-items-center gap-2 flex-wrap">
-                <div class="input-group input-group-sm" style="width: 220px;">
-                  <span class="input-group-text"><i class="material-symbols-rounded text-xs">search</i></span>
-                  <input type="text" class="form-control" placeholder="Search app..." v-model="searchQuery">
-                </div>
+                <ExpandableSearch v-model="searchQuery" placeholder="Search app..." />
                 <button class="btn btn-sm btn-outline-dark mb-0 d-flex align-items-center gap-1" @click="loadProcesses" :disabled="loading">
                   <i class="material-symbols-rounded text-sm" :class="{ 'spin': loading }">refresh</i>
                   Refresh

@@ -90,10 +90,8 @@
 
                 <div v-else>
                   <!-- Search input -->
-                  <div class="mb-3">
-                    <div class="input-group input-group-outline">
-                      <input v-model="searchQuery" type="text" class="form-control" placeholder="Search domains...">
-                    </div>
+                  <div class="mb-3 d-flex align-items-center">
+                    <ExpandableSearch v-model="searchQuery" placeholder="Search domains..." />
                   </div>
 
                   <!-- No Search Results Empty State -->

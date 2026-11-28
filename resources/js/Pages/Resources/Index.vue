@@ -283,15 +283,7 @@
                                             </button>
                                         </div>
                                         <!-- Filter -->
-                                        <div class="input-group input-group-sm" style="width: 220px;">
-                                            <span class="input-group-text bg-light border-end-0 py-1">
-                                                <i class="material-symbols-rounded text-xs text-secondary">search</i>
-                                            </span>
-                                            <input type="text" class="form-control form-control-sm bg-light border-start-0 ps-0"
-                                                placeholder="Filter process or user..."
-                                                v-model="processFilter">
-                                            <button v-if="processFilter" class="btn btn-outline-secondary btn-sm mb-0 px-2" @click="processFilter = ''">&times;</button>
-                                        </div>
+                                        <ExpandableSearch v-model="processFilter" placeholder="Filter process or user..." />
                                     </div>
                                 </div>
                             </div>
@@ -750,18 +742,8 @@
 
                                 <!-- Search & Sort Bar -->
                                 <div class="row g-2 mt-3 pt-3 border-top align-items-center">
-                                    <div class="col-md-5 col-12">
-                                        <div class="input-group input-group-sm">
-                                            <span class="input-group-text bg-light border-end-0">
-                                                <i class="material-symbols-rounded text-sm text-secondary">search</i>
-                                            </span>
-                                            <input type="text" class="form-control bg-light border-start-0 ps-0"
-                                                placeholder="Search project domain or system user..."
-                                                v-model="projectSearch">
-                                            <button v-if="projectSearch" class="btn btn-outline-secondary mb-0" type="button" @click="projectSearch = ''">
-                                                &times;
-                                            </button>
-                                        </div>
+                                    <div class="col-md-5 col-12 d-flex align-items-center">
+                                        <ExpandableSearch v-model="projectSearch" placeholder="Search project domain or system user..." />
                                     </div>
                                     <div class="col-md-7 col-12 d-flex justify-content-md-end gap-2 flex-wrap align-items-center">
                                         <span class="text-xxs text-secondary font-weight-bold">Sort By:</span>

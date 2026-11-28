@@ -175,13 +175,7 @@
                                     <i class="material-symbols-rounded text-sm me-1">inventory_2</i>
                                     Restore All Quarantined ({{ stats.quarantined }})
                                 </button>
-                                <div class="input-group input-group-sm w-auto">
-                                    <span class="input-group-text text-body border-0 bg-gray-100"><i class="material-symbols-rounded text-sm">search</i></span>
-                                    <input v-model="searchQuery" @input="currentPage = 1" type="text" class="form-control border-0 bg-gray-100 px-2" placeholder="Search threats, paths...">
-                                    <button v-if="searchQuery" class="btn btn-link text-secondary p-0 px-2 mb-0" @click="searchQuery = ''; currentPage = 1">
-                                        <i class="material-symbols-rounded text-xs">close</i>
-                                    </button>
-                                </div>
+                                <ExpandableSearch v-model="searchQuery" placeholder="Search threats, paths..." @input="currentPage = 1" @clear="currentPage = 1" />
                             </div>
                             <div v-if="activeTab === 'firewall'" class="d-flex justify-content-end gap-2">
                                 <button @click="showAddRuleModal = true" class="btn btn-dark btn-sm mb-0 shadow-sm">
@@ -233,9 +227,9 @@
                                         <i class="material-symbols-rounded text-xs me-1">table_rows</i> Flat List
                                     </button>
                                 </div>
-                                <button v-if="threatViewMode === 'grouped' && domainGroups.length > 0" @click="toggleExpandAllDomains" class="btn btn-outline-secondary btn-xs mb-0 border-radius-md d-flex align-items-center">
-                                    <i class="material-symbols-rounded text-xs me-1">{{ allDomainsExpanded ? 'unfold_less' : 'unfold_more' }}</i>
-                                    {{ allDomainsExpanded ? 'Collapse All' : 'Expand All' }}
+                                <button v-if="threatViewMode === 'grouped' && domainGroups.length > 0" @click="toggleExpandAllDomains" class="btn btn-outline-secondary btn-xs mb-0 border-radius-md d-flex align-items-center expand-all-btn" :class="{ 'is-expanded': allDomainsExpanded }">
+                                    <i class="material-symbols-rounded text-xs me-1 expand-all-icon">{{ allDomainsExpanded ? 'unfold_less' : 'unfold_more' }}</i>
+                                    <span>{{ allDomainsExpanded ? 'Collapse All' : 'Expand All' }}</span>
                                 </button>
                             </div>
                         </div>
@@ -518,9 +512,9 @@
                                         Showing <b class="text-dark">{{ domainGroups.length }}</b> affected {{ domainGroups.length === 1 ? 'domain' : 'domains' }} (<b class="text-dark">{{ filteredThreats.length }}</b> total files)
                                     </span>
                                     <div class="d-flex align-items-center gap-2">
-                                        <button @click="toggleExpandAllDomains" class="btn btn-xs btn-outline-secondary mb-0 border-radius-md">
-                                            <i class="material-symbols-rounded text-xs me-1">{{ allDomainsExpanded ? 'unfold_less' : 'unfold_more' }}</i>
-                                            {{ allDomainsExpanded ? 'Collapse All Domains' : 'Expand All Domains' }}
+                                        <button @click="toggleExpandAllDomains" class="btn btn-xs btn-outline-secondary mb-0 border-radius-md d-inline-flex align-items-center expand-all-btn" :class="{ 'is-expanded': allDomainsExpanded }">
+                                            <i class="material-symbols-rounded text-xs me-1 expand-all-icon">{{ allDomainsExpanded ? 'unfold_less' : 'unfold_more' }}</i>
+                                            <span>{{ allDomainsExpanded ? 'Collapse All Domains' : 'Expand All Domains' }}</span>
                                         </button>
                                     </div>
                                 </div>

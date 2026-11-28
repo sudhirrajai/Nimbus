@@ -1,0 +1,265 @@
+/* ==========================================================================
+   NIMBUS LIGHT MODE THEME OVERRIDES (Global)
+   Strictly scoped to `body:not(.dark-version)` so Dark Mode is never altered.
+   Imported globally via resources/js/app.js for all Inertia/Vue pages.
+   ========================================================================== */
+
+/* 1. Preserve Dark & Colored Gradient Cards / Headers in Light Mode
+   Fixes `.card { background: var(--glass-bg-light) !important; }` and
+   `.card .card-header { background: transparent !important; }` in app.css
+   from washing out gradient banners and making `.text-white` invisible. */
+
+body:not(.dark-version) .card.bg-gradient-dark,
+body:not(.dark-version) .card.bg-dark,
+body:not(.dark-version) .card .card-header.bg-gradient-dark,
+body:not(.dark-version) .modal-header.bg-gradient-dark {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important;
+  border-color: rgba(15, 23, 42, 0.25) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.32) !important;
+}
+
+body:not(.dark-version) .card.bg-gradient-dark:hover,
+body:not(.dark-version) .card.bg-dark:hover {
+  border-color: rgba(16, 185, 129, 0.35) !important;
+  box-shadow: 0 14px 32px -8px rgba(15, 23, 42, 0.4) !important;
+}
+
+body:not(.dark-version) .card.bg-gradient-dark h1,
+body:not(.dark-version) .card.bg-gradient-dark h2,
+body:not(.dark-version) .card.bg-gradient-dark h3,
+body:not(.dark-version) .card.bg-gradient-dark h4,
+body:not(.dark-version) .card.bg-gradient-dark h5,
+body:not(.dark-version) .card.bg-gradient-dark h6,
+body:not(.dark-version) .card.bg-dark h1,
+body:not(.dark-version) .card.bg-dark h2,
+body:not(.dark-version) .card.bg-dark h3,
+body:not(.dark-version) .card.bg-dark h4,
+body:not(.dark-version) .card.bg-dark h5,
+body:not(.dark-version) .card.bg-dark h6,
+body:not(.dark-version) .card .card-header.bg-gradient-dark,
+body:not(.dark-version) .modal-header.bg-gradient-dark .modal-title {
+  color: #ffffff !important;
+}
+
+body:not(.dark-version) .card.bg-gradient-dark p,
+body:not(.dark-version) .card.bg-dark p {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* 2. Semantic Gradient Cards & Card Headers in Light Mode */
+body:not(.dark-version) .card.bg-gradient-info,
+body:not(.dark-version) .card .card-header.bg-gradient-info {
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
+  border-color: rgba(29, 78, 216, 0.25) !important;
+  color: #ffffff !important;
+}
+
+body:not(.dark-version) .card.bg-gradient-warning,
+body:not(.dark-version) .card .card-header.bg-gradient-warning {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+  border-color: rgba(217, 119, 6, 0.25) !important;
+  color: #ffffff !important;
+}
+
+body:not(.dark-version) .card.bg-gradient-danger,
+body:not(.dark-version) .card .card-header.bg-gradient-danger {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+  border-color: rgba(220, 38, 38, 0.25) !important;
+  color: #ffffff !important;
+}
+
+body:not(.dark-version) .card.bg-gradient-secondary,
+body:not(.dark-version) .card .card-header.bg-gradient-secondary {
+  background: linear-gradient(135deg, #64748b 0%, #475569 100%) !important;
+  border-color: rgba(71, 85, 105, 0.25) !important;
+  color: #ffffff !important;
+}
+
+body:not(.dark-version) .card.bg-gradient-light {
+  background: linear-gradient(135deg, #f8fafc 0%, #eef2f6 100%) !important;
+  border: 1px solid rgba(203, 213, 225, 0.85) !important;
+  color: #1e293b !important;
+}
+
+/* 3. Reusable Animated Expandable Search (Table Headers & Toolbars)
+   Starts as a compact search icon button and smoothly expands on click
+   with automatic input focus, matching the top header GlobalSearch feel. */
+
+.expandable-search {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              background-color 0.25s ease,
+              border-color 0.25s ease,
+              box-shadow 0.25s ease;
+}
+
+.expandable-search.is-expanded {
+  width: 230px;
+}
+
+.expandable-search-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.expandable-search-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.expandable-search-input {
+  width: 0;
+  opacity: 0;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  font-size: 0.8125rem;
+  padding: 0;
+  pointer-events: none;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+}
+
+.expandable-search.is-expanded .expandable-search-input {
+  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  opacity: 1;
+  padding: 0 4px 0 0;
+  pointer-events: auto;
+}
+
+.expandable-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.expandable-search-clear i {
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Light Mode Expandable Search Colors */
+body:not(.dark-version) .expandable-search {
+  background-color: #f0f2f5;
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+}
+
+body:not(.dark-version) .expandable-search:hover {
+  background-color: #e9ecef;
+  border-color: rgba(100, 116, 139, 0.45);
+}
+
+body:not(.dark-version) .expandable-search.is-expanded {
+  background-color: #ffffff;
+  border-color: #10b981;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.14);
+}
+
+body:not(.dark-version) .expandable-search-trigger {
+  color: #475569;
+}
+
+body:not(.dark-version) .expandable-search.is-expanded .expandable-search-trigger {
+  color: #059669;
+}
+
+body:not(.dark-version) .expandable-search-input {
+  color: #1e293b;
+}
+
+body:not(.dark-version) .expandable-search-input::placeholder {
+  color: #94a3b8;
+}
+
+body:not(.dark-version) .expandable-search-clear {
+  color: #64748b;
+}
+
+body:not(.dark-version) .expandable-search-clear:hover {
+  background-color: rgba(15, 23, 42, 0.06);
+  color: #1e293b;
+}
+
+/* 4. Smooth Expand All / Collapse All Button & Subdomain Reveal Animation */
+.expand-all-btn {
+  border-radius: 10px !important;
+  transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+              background-color 0.22s ease,
+              border-color 0.22s ease,
+              color 0.22s ease,
+              box-shadow 0.22s ease !important;
+}
+
+.expand-all-btn:hover {
+  transform: translateY(-1px);
+}
+
+.expand-all-btn:active {
+  transform: translateY(0) scale(0.96);
+}
+
+.expand-all-btn .expand-all-icon {
+  display: inline-block;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.expand-all-btn.is-expanded .expand-all-icon {
+  transform: rotate(180deg);
+}
+
+body:not(.dark-version) .expand-all-btn:hover {
+  border-color: #10b981 !important;
+  color: #059669 !important;
+  background-color: rgba(16, 185, 129, 0.08) !important;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.14);
+}
+
+body:not(.dark-version) .expand-all-btn.is-expanded {
+  border-color: #10b981 !important;
+  color: #047857 !important;
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+
+@keyframes nimbusSubdomainReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.subdomain-row {
+  animation: nimbusSubdomainReveal 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}

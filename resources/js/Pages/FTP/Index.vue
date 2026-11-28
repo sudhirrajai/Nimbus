@@ -148,19 +148,8 @@
                   <span class="badge bg-secondary text-white text-xxs">{{ filteredAccounts.length }}</span>
                 </div>
 
-                <div class="d-flex align-items-center gap-2 w-100 w-sm-auto ms-sm-auto">
-                  <div class="input-group input-group-sm w-100" style="min-width: 180px; max-width: 260px;">
-                    <span class="input-group-text text-body"><i class="material-symbols-rounded text-sm">search</i></span>
-                    <input 
-                      v-model="searchQuery" 
-                      type="text" 
-                      class="form-control" 
-                      placeholder="Search accounts or domains..."
-                    >
-                    <button v-if="searchQuery" class="btn btn-link text-secondary p-0 px-2 mb-0" type="button" @click="searchQuery = ''">
-                      <i class="material-symbols-rounded text-xs">close</i>
-                    </button>
-                  </div>
+                <div class="d-flex align-items-center gap-2 ms-sm-auto">
+                  <ExpandableSearch v-model="searchQuery" placeholder="Search accounts or domains..." />
                 </div>
               </div>
             </div>

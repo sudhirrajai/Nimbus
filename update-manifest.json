@@ -1,12 +1,12 @@
 {
-  "version": "1.2.5",
-  "release_date": "2026-11-27",
-  "sha256": "b9d56ac7cadf3a8880c58449d1d28b47345f04390a52e8eee1341d77bca580cf",
+  "version": "1.2.6",
+  "release_date": "2026-11-29",
+  "sha256": "dbcc2e5973c7de8f67be4d58d383fb507b1ce2c59018cfc53313059796838f49",
   "changelog": [
-    "File Manager: Fixed ZIP archive creation across all scopes (global, projects, and domains) by wrapping cd && zip inside bash -c",
-    "PHP Manager: Fixed PHP version and extension installations getting stuck by replacing at-daemon dependency with detached systemd-run/nohup execution and status tracking",
-    "PHP Manager: Fixed global PHP version switching timing out/getting stuck and corrected pool basePath resolution",
-    "Node.js Manager: Added Node.js 24 LTS, 16 LTS, and 14 LTS alongside 22, 20, and 18 LTS with expanded version validation"
+    "Panel Domain: Fixed 502 Bad Gateway by resolving isolated /run/php/nimbus-php-fpm.sock and hardening Nginx vhost/SSL setup",
+    "Git Manager: Automatically configure HTTPS origin URL with x-access-token on token save so Web Terminal and CLI git fetch/pull work seamlessly",
+    "Modals: Fixed modal stacking behind sidebar/navbar, fixed Supervisor Teleported modal failing to open, added responsive viewport centering across all screen sizes, and added global Escape key & backdrop click dismissal",
+    "Global UI: Added modular light-theme.css, dark-theme.css, and modals.css; fixed Light Mode gradient header cards, Dark Mode .bg-light surfaces/checkboxes/outline-dark buttons, smooth Expand All animations, and reusable ExpandableSearch across all 18 pages"
   ],
   "commands": [
     "php artisan migrate --force",

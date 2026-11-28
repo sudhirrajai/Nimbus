@@ -1,0 +1,155 @@
+/* ==========================================================================
+   NIMBUS DARK MODE THEME OVERRIDES (Global)
+   Strictly scoped to `body.dark-version` so Light Mode is never altered.
+   Imported globally via resources/js/app.js for all Inertia/Vue pages.
+   ========================================================================== */
+
+/* 1. Light Surface Utility Overrides in Dark Mode
+   Prevents Bootstrap `.bg-light`, `.bg-light-subtle`, `.bg-gray-200`, and
+   `.bg-gradient-light` containers from rendering bright white/grey boxes
+   with unreadable white text in Dark Mode across all pages. */
+
+body.dark-version .bg-light,
+body.dark-version .bg-light-subtle,
+body.dark-version .bg-gray-200 {
+  background-color: rgba(14, 25, 22, 0.72) !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(16, 185, 129, 0.2) !important;
+}
+
+body.dark-version .bg-gradient-light,
+body.dark-version .card.bg-gradient-light {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(14, 25, 22, 0.88) 100%) !important;
+  border: 1px solid rgba(16, 185, 129, 0.22) !important;
+  color: #e2e8f0 !important;
+}
+
+body.dark-version .badge.bg-light,
+body.dark-version .badge.bg-gray-200 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(16, 185, 129, 0.28) !important;
+}
+
+body.dark-version code.bg-light {
+  background-color: rgba(8, 16, 13, 0.88) !important;
+  border: 1px solid rgba(16, 185, 129, 0.22) !important;
+}
+
+body.dark-version .bg-light label,
+body.dark-version .bg-light .form-check-label,
+body.dark-version .bg-light strong,
+body.dark-version .bg-gradient-light .text-dark {
+  color: #f0fdf4 !important;
+}
+
+body.dark-version .bg-light .text-muted,
+body.dark-version .bg-light .text-secondary {
+  color: #94a3b8 !important;
+}
+
+/* 2. Standard Checkboxes in Dark Mode
+   Replaces Material Dashboard's missing FontAwesome glyph (`\f00c`) and pink
+   accent with a crisp emerald SVG checkmark matching Nimbus Dark Mode. */
+
+body.dark-version .form-check:not(.form-switch) .form-check-input[type="checkbox"] {
+  background-color: rgba(14, 25, 22, 0.85) !important;
+  border: 1px solid rgba(16, 185, 129, 0.45) !important;
+  border-radius: 0.35rem !important;
+}
+
+body.dark-version .form-check:not(.form-switch) .form-check-input[type="checkbox"]:after {
+  content: none !important;
+}
+
+body.dark-version .form-check:not(.form-switch) .form-check-input[type="checkbox"]:checked {
+  background-color: #10b981 !important;
+  border-color: #10b981 !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10l3 3 6-6'/%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 85% 85% !important;
+}
+
+/* 3. Outline Dark & Secondary Buttons in Dark Mode
+   Ensures `.btn-outline-dark` (e.g., Blog & Updates, action buttons) and
+   `.btn-outline-secondary` have crisp contrast against dark obsidian surfaces. */
+
+body.dark-version .btn-outline-dark {
+  color: #e2e8f0 !important;
+  border-color: rgba(226, 232, 240, 0.4) !important;
+  background-color: transparent !important;
+}
+
+body.dark-version .btn-outline-dark:hover,
+body.dark-version .btn-outline-dark:focus {
+  color: #ffffff !important;
+  background-color: rgba(226, 232, 240, 0.14) !important;
+  border-color: rgba(226, 232, 240, 0.7) !important;
+}
+
+body.dark-version .btn-outline-secondary {
+  color: #cbd5e1 !important;
+  border-color: rgba(148, 163, 184, 0.45) !important;
+}
+
+body.dark-version .btn-outline-secondary:hover,
+body.dark-version .btn-outline-secondary:focus {
+  color: #ffffff !important;
+  background-color: rgba(148, 163, 184, 0.16) !important;
+  border-color: rgba(203, 213, 225, 0.65) !important;
+}
+
+/* 4. Reusable Animated Expandable Search - Dark Mode */
+body.dark-version .expandable-search {
+  background: rgba(10, 22, 17, 0.78);
+  border: 1.5px solid rgba(16, 185, 129, 0.28);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+body.dark-version .expandable-search:hover {
+  background: rgba(14, 28, 22, 0.92);
+  border-color: rgba(16, 185, 129, 0.5);
+}
+
+body.dark-version .expandable-search.is-expanded {
+  background: rgba(12, 26, 20, 0.98);
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+}
+
+body.dark-version .expandable-search-trigger {
+  color: #10b981;
+}
+
+body.dark-version .expandable-search-input {
+  color: #f8fafc;
+}
+
+body.dark-version .expandable-search-input::placeholder {
+  color: #94a3b8;
+}
+
+body.dark-version .expandable-search-clear {
+  color: #94a3b8;
+}
+
+body.dark-version .expandable-search-clear:hover {
+  background-color: rgba(16, 185, 129, 0.16);
+  color: #ffffff;
+}
+
+/* 5. Smooth Expand All / Collapse All Button - Dark Mode */
+body.dark-version .expand-all-btn:hover {
+  border-color: #10b981 !important;
+  color: #34d399 !important;
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.2);
+}
+
+body.dark-version .expand-all-btn.is-expanded {
+  border-color: #10b981 !important;
+  color: #34d399 !important;
+  background-color: rgba(16, 185, 129, 0.18) !important;
+}

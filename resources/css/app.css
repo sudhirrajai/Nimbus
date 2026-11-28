@@ -1,13 +1,7 @@
 @import 'tailwindcss';
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
-/* Modal z-index fix to appear over sidenav */
-.modal-backdrop {
-    z-index: 999998 !important;
-}
-.modal {
-    z-index: 999999 !important;
-}
+/* Modal z-index hierarchy is managed globally in resources/css/modals.css */
 
 /* Darker borders for form inputs */
 .form-control, .form-select {

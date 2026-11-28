@@ -262,10 +262,7 @@
                   <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                     <h6 class="mb-0 font-weight-bold">MySQL Databases</h6>
                     <div class="d-flex align-items-center gap-3">
-                      <div class="input-group input-group-sm" style="width: 250px;">
-                        <span class="input-group-text text-body"><i class="material-symbols-rounded text-sm">search</i></span>
-                        <input v-model="dbSearchQuery" type="text" class="form-control" placeholder="Search databases...">
-                      </div>
+                      <ExpandableSearch v-model="dbSearchQuery" placeholder="Search databases..." />
                       <span class="badge bg-gradient-primary">{{ filteredDatabases.length }} databases</span>
                     </div>
                   </div>
@@ -716,10 +713,7 @@
                   <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                     <h6 class="mb-0 font-weight-bold">PostgreSQL Databases</h6>
                     <div class="d-flex align-items-center gap-3">
-                      <div class="input-group input-group-sm" style="width: 250px;">
-                        <span class="input-group-text text-body"><i class="material-symbols-rounded text-sm">search</i></span>
-                        <input v-model="pgSearchQuery" type="text" class="form-control" placeholder="Search PostgreSQL DBs...">
-                      </div>
+                      <ExpandableSearch v-model="pgSearchQuery" placeholder="Search PostgreSQL DBs..." />
                       <span class="badge bg-gradient-primary">{{ filteredPgDatabases.length }} databases</span>
                     </div>
                   </div>

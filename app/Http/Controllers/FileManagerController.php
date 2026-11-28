@@ -1441,6 +1441,27 @@ class FileManagerController extends Controller
             $this->executeSudoCommand("chmod 600 {$escapedPath}");
             $this->executeSudoCommand("chown root:root {$escapedPath}");
 
+            // Also configure HTTPS origin URL with the token so Web Terminal / CLI `git fetch origin` works
+            $gitDir = rtrim($domainPath, '/') . '/.git';
+            $gitDirCheck = [];
+            exec('sudo test -d ' . escapeshellarg($gitDir) . " && echo 'yes'", $gitDirCheck);
+            if (!empty($gitDirCheck) && trim($gitDirCheck[0]) === 'yes') {
+                try {
+                    $safeDir = escapeshellarg("safe.directory={$domainPath}");
+                    $escapedDomainPath = escapeshellarg($domainPath);
+                    $urlOut = [];
+                    exec("sudo git -c {$safeDir} -C {$escapedDomainPath} remote get-url origin 2>/dev/null", $urlOut, $urlCode);
+                    $remoteUrl = trim($urlOut[0] ?? '');
+                    if ($urlCode === 0 && preg_match('/^https:\/\/(?:[^@]+@)?([^\/]+)(.*)$/i', $remoteUrl, $m)) {
+                        $authedUrl = "https://x-access-token:{$token}@{$m[1]}{$m[2]}";
+                        $this->executeSudoCommand("git -c {$safeDir} -C {$escapedDomainPath} remote set-url origin " . escapeshellarg($authedUrl));
+                        $this->executeSudoCommand('chmod 600 ' . escapeshellarg($gitDir . '/config'));
+                    }
+                } catch (\Exception $e) {
+                    \Log::warning("Could not update origin URL with git token for {$domain}: " . $e->getMessage());
+                }
+            }
+
             return response()->json(['message' => 'Git token saved successfully']);
         } catch (\Exception $e) {
             \Log::error("Save git token error: " . $e->getMessage());

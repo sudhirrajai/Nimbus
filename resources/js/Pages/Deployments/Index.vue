@@ -42,11 +42,8 @@
             <div class="card-header pb-0">
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h6>Your Deployments</h6>
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                  <div class="input-group input-group-sm" style="min-width: 180px; max-width: 250px;">
-                    <span class="input-group-text text-body"><i class="material-symbols-rounded text-sm">search</i></span>
-                    <input v-model="searchQuery" type="text" class="form-control" placeholder="Search deployments...">
-                  </div>
+                <div class="d-flex flex-nowrap align-items-center gap-2">
+                  <ExpandableSearch v-model="searchQuery" placeholder="Search deployments..." />
                   <button class="btn btn-link text-dark p-0 mb-0" @click="loadDeployments" :disabled="loading">
                     <i class="material-symbols-rounded" :class="{ 'spin': loading }">refresh</i>
                   </button>

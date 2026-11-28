@@ -181,10 +181,7 @@
             <div class="card-header pb-0 d-flex justify-content-between align-items-center">
               <h6 class="mb-0">Domain SSL Status</h6>
               <div class="ms-md-auto pe-md-3 d-flex align-items-center">
-                <div class="input-group input-group-sm">
-                  <span class="input-group-text text-body"><i class="material-symbols-rounded text-sm">search</i></span>
-                  <input v-model="searchQuery" type="text" class="form-control" placeholder="Search domains...">
-                </div>
+                <ExpandableSearch v-model="searchQuery" placeholder="Search domains..." />
               </div>
             </div>
             <div class="card-body">

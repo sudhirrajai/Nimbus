@@ -43,10 +43,7 @@
             <div class="card-header pb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
               <h6 class="mb-0">Select a Domain</h6>
               <div class="d-flex align-items-center">
-                <div class="input-group input-group-sm" style="min-width: 160px; max-width: 250px;">
-                  <span class="input-group-text text-body"><i class="material-symbols-rounded text-sm">search</i></span>
-                  <input v-model="domainSearchQuery" type="text" class="form-control" placeholder="Search domains...">
-                </div>
+                <ExpandableSearch v-model="domainSearchQuery" placeholder="Search domains..." />
               </div>
             </div>
             <div class="card-body">
@@ -133,10 +130,7 @@
                 <h6 class="mb-0 d-inline-block">{{ selectedDomain.domain }}</h6>
               </div>
               <div class="d-flex align-items-center gap-3">
-                <div class="input-group input-group-sm" style="width: 200px;">
-                  <span class="input-group-text text-body"><i class="material-symbols-rounded text-sm">search</i></span>
-                  <input v-model="recordSearchQuery" type="text" class="form-control" placeholder="Search records...">
-                </div>
+                <ExpandableSearch v-model="recordSearchQuery" placeholder="Search records..." />
                 <button v-if="selectedDomain.is_connected" class="btn bg-gradient-dark mb-0" @click="showAddRecordModal = true">
                   <i class="material-symbols-rounded text-sm me-1">add</i> Add Record
                 </button>
