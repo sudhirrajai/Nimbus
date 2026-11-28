@@ -1,18 +1,13 @@
 /* ==========================================================================
    NIMBUS GLOBAL RESPONSIVE MODALS & STACKING CONTEXT FIX
    Imported globally via resources/js/app.js for all Inertia/Vue pages.
-   Ensures every modal renders above sidebar/navbar, centers cleanly across
-   all screen resolutions, keeps header/footer buttons always visible, and
-   prevents backdrop z-index from ever blocking modal clicks.
+   - Single source of truth for modal layout, centering, and z-index hierarchy.
+   - On desktop (>= 1200px), centers modals cleanly inside the content area
+     to the right of the fixed left sidebar with balanced spacing on all sides.
+   - On tablets/mobile (< 1200px), centers cleanly across the full viewport.
    ========================================================================== */
 
-/* 1. Prevent main-content from trapping non-teleported modals behind #sidenav-main */
-main.main-content,
-body.dark-version .main-content {
-  z-index: auto !important;
-}
-
-/* 2. Unified Z-Index Hierarchy (Backdrop strictly below Modal, both above Sidebar & Navbar) */
+/* 1. Unified Z-Index Hierarchy (Backdrop strictly below Modal, both above Navbar) */
 .modal-backdrop,
 .modal-backdrop.fade,
 .modal-backdrop.show {
@@ -21,6 +16,7 @@ body.dark-version .main-content {
   width: 100vw !important;
   height: 100vh !important;
   z-index: 100040 !important;
+  opacity: 1 !important;
   background-color: rgba(4, 12, 9, 0.5) !important;
   backdrop-filter: blur(3px) !important;
   -webkit-backdrop-filter: blur(3px) !important;
@@ -45,7 +41,7 @@ body.dark-version .main-content {
   pointer-events: none !important;
 }
 
-/* 3. Responsive Viewport Centering & Bounded Sizing across All Screen Resolutions */
+/* 2. Responsive Flex Centering Across All Screen Resolutions */
 .modal.show,
 .modal.d-block,
 .modal[style*="display: block"],
@@ -53,31 +49,31 @@ body.dark-version .main-content {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  padding: 1rem !important;
+  padding: 1.25rem !important;
   pointer-events: auto !important;
 }
 
 .modal .modal-dialog {
   position: relative !important;
   width: 100% !important;
-  max-width: min(560px, calc(100vw - 2rem)) !important;
-  max-height: calc(100vh - 2rem) !important;
-  margin: auto !important;
+  max-width: min(560px, calc(100vw - 2.5rem)) !important;
+  max-height: calc(100vh - 2.5rem) !important;
+  margin: 0 auto !important;
   display: flex !important;
   flex-direction: column !important;
   pointer-events: auto !important;
 }
 
 .modal .modal-dialog.modal-sm {
-  max-width: min(400px, calc(100vw - 2rem)) !important;
+  max-width: min(400px, calc(100vw - 2.5rem)) !important;
 }
 
 .modal .modal-dialog.modal-lg {
-  max-width: min(820px, calc(100vw - 2rem)) !important;
+  max-width: min(820px, calc(100vw - 2.5rem)) !important;
 }
 
 .modal .modal-dialog.modal-xl {
-  max-width: min(1080px, calc(100vw - 2rem)) !important;
+  max-width: min(1040px, calc(100vw - 2.5rem)) !important;
 }
 
 .modal .modal-dialog.modal-fullscreen {
@@ -90,13 +86,47 @@ body.dark-version .main-content {
 
 .modal .modal-dialog-centered {
   min-height: 0 !important;
-  margin: auto !important;
+  margin: 0 auto !important;
+}
+
+/* 3. Desktop (>= 1200px): Center Modals in the Content Area Beside the Sidebar */
+@media (min-width: 1200px) {
+  .modal.show,
+  .modal.d-block,
+  .modal[style*="display: block"],
+  .modal[style*="display:block"] {
+    padding-left: calc(17.125rem + 1.5rem) !important;
+    padding-right: 1.5rem !important;
+    padding-top: 1.5rem !important;
+    padding-bottom: 1.5rem !important;
+  }
+
+  .modal .modal-dialog {
+    max-width: min(560px, calc(100vw - 17.125rem - 3rem)) !important;
+    max-height: calc(100vh - 3rem) !important;
+  }
+
+  .modal .modal-dialog.modal-sm {
+    max-width: min(400px, calc(100vw - 17.125rem - 3rem)) !important;
+  }
+
+  .modal .modal-dialog.modal-lg {
+    max-width: min(820px, calc(100vw - 17.125rem - 3rem)) !important;
+  }
+
+  .modal .modal-dialog.modal-xl {
+    max-width: min(1040px, calc(100vw - 17.125rem - 3rem)) !important;
+  }
+
+  .modal .modal-content {
+    max-height: calc(100vh - 3rem) !important;
+  }
 }
 
 /* 4. Internal Flex Layout so Header & Action Footer Never Clip Off-Screen */
 .modal .modal-content {
   width: 100% !important;
-  max-height: calc(100vh - 2rem) !important;
+  max-height: calc(100vh - 2.5rem) !important;
   display: flex !important;
   flex-direction: column !important;
   overflow: hidden !important;
@@ -115,7 +145,7 @@ body.dark-version .main-content {
   overscroll-behavior: contain;
 }
 
-/* 5. Compact Spacing on Small Screens / Mobile */
+/* 5. Compact Spacing on Mobile */
 @media (max-width: 575.98px) {
   .modal.show,
   .modal.d-block,

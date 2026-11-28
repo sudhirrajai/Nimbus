@@ -1,12 +1,10 @@
 {
-  "version": "1.2.6",
+  "version": "1.2.7",
   "release_date": "2026-11-29",
-  "sha256": "dbcc2e5973c7de8f67be4d58d383fb507b1ce2c59018cfc53313059796838f49",
+  "sha256": "3d56267abe3871e4d3f3677ce13dfae0ef902b585a56f5986458465a075fbe06",
   "changelog": [
-    "Panel Domain: Fixed 502 Bad Gateway by resolving isolated /run/php/nimbus-php-fpm.sock and hardening Nginx vhost/SSL setup",
-    "Git Manager: Automatically configure HTTPS origin URL with x-access-token on token save so Web Terminal and CLI git fetch/pull work seamlessly",
-    "Modals: Fixed modal stacking behind sidebar/navbar, fixed Supervisor Teleported modal failing to open, added responsive viewport centering across all screen sizes, and added global Escape key & backdrop click dismissal",
-    "Global UI: Added modular light-theme.css, dark-theme.css, and modals.css; fixed Light Mode gradient header cards, Dark Mode .bg-light surfaces/checkboxes/outline-dark buttons, smooth Expand All animations, and reusable ExpandableSearch across all 18 pages"
+    "Modals: Removed conflicting app.css modal overrides so modals.css is the single source of truth; centered all modals across every page inside the visible content area beside the desktop sidebar with balanced spacing and viewport-bounded internal scrolling",
+    "Modals: Global Escape key and overlay click-outside dismissal across all pages, plus fixed Supervisor Teleported modals"
   ],
   "commands": [
     "php artisan migrate --force",

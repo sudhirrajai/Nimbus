@@ -1711,12 +1711,12 @@ html.dark body {
   color: #e2e8f0 !important;
 }
 
-/* 3. Main Content Layer Stacking Fix (Resolves Dark Mode Obscurity) */
+/* 3. Main Content Layer Stacking Fix (Keep z-index auto so modals are never trapped) */
 main.main-content,
 body.dark-version .main-content {
   background-color: transparent !important;
   position: relative !important;
-  z-index: 1 !important;
+  z-index: auto !important;
 }
 
 /* 4. Universal Glassmorphic Cards across All Views */
@@ -2215,100 +2215,11 @@ body.dark-version ::-webkit-scrollbar-thumb:hover {
   }
 }
 
-.modal {
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  z-index: 100050 !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  margin: 0 !important;
-  padding: 0 !important;
-}
-
-.modal:not(.show):not([style*="display: block"]):not([style*="display:block"]) {
-  display: none !important;
-  pointer-events: none !important;
-}
-
-.modal.show,
-.modal[style*="display: block"],
-.modal[style*="display:block"] {
-  display: block !important;
-  pointer-events: auto !important;
-}
-
-.modal-dialog {
-  position: relative !important;
-  width: auto !important;
-  margin: 1.75rem auto !important;
-  pointer-events: none !important;
-  max-width: 92vw;
-}
-
-@media (min-width: 576px) {
-  .modal-dialog {
-    max-width: 540px !important;
-  }
-  .modal-dialog.modal-sm {
-    max-width: 380px !important;
-  }
-  .modal-dialog.modal-lg {
-    max-width: 800px !important;
-  }
-  .modal-dialog.modal-xl {
-    max-width: 1140px !important;
-  }
-}
-
-.modal-dialog .modal-content {
-  position: relative !important;
-  display: flex !important;
-  flex-direction: column !important;
-  width: 100% !important;
-  pointer-events: auto !important;
-}
-
-.modal-dialog-centered {
-  display: flex !important;
-  align-items: center !important;
-  min-height: calc(100vh - 3.5rem) !important;
-  margin-top: auto !important;
-  margin-bottom: auto !important;
-}
-
-body.modal-open .main-content {
-  overflow: hidden !important;
-}
-
-body.modal-open .sidenav,
-body.modal-open .navbar,
-body.modal-open #navbarBlur {
-  z-index: 1020 !important;
-}
+/* Modal layout, centering, backdrop, and z-index hierarchy are defined exclusively in resources/css/modals.css */
 
 .modal.show .modal-dialog,
 .modal.fade.show .modal-dialog {
   animation: nimbusModalEntry 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
-}
-
-.modal-backdrop.show {
-  display: block !important;
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  opacity: 1 !important;
-  backdrop-filter: blur(3px) !important;
-  -webkit-backdrop-filter: blur(3px) !important;
-  background-color: rgba(4, 12, 9, 0.45) !important;
-  z-index: 100040 !important;
-  pointer-events: auto !important;
 }
 
 .modal-content {
