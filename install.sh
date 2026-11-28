@@ -746,6 +746,9 @@ systemctl daemon-reload
 systemctl enable nimbus-php-fpm.service --now
 systemctl enable nimbus-nginx.service --now
 
+# Safeguard symlink for legacy panel configs expecting versioned socket
+ln -sf /run/php/nimbus-php-fpm.sock /run/php/php${PHP_VERSION}-fpm-nimbus.sock 2>/dev/null || true
+
 rm -f /etc/nginx/sites-enabled/default
 
 echo -e "${GREEN}[12/12]${NC} Setting permissions..."
