@@ -194,8 +194,7 @@ class UpdateController extends Controller
                     'npm run build',
                     'php artisan config:clear',
                     'php artisan route:clear',
-                    'php artisan cache:clear',
-                    'systemctl restart nimbus-php-fpm'
+                    'php artisan cache:clear'
                 ];
             }
 
@@ -212,6 +211,14 @@ class UpdateController extends Controller
                 $stepNum = $index + 1;
                 $escapedCmd = trim($cmd);
                 if (empty($escapedCmd)) continue;
+
+                // Defer PHP-FPM restarts until Step 8 finalization so the panel stays responsive
+                // and the updater is never terminated mid-pipeline
+                if (preg_match('/\bsystemctl\s+(restart|reload|reload-or-restart)\s+(nimbus-php-fpm|php[0-9.]*-fpm)\b/', $escapedCmd)) {
+                    $commandsScript .= "echo \"[Step 6.{$stepNum}] Deferring '{$escapedCmd}' to post-update finalization.\"\n";
+                    $commandsScript .= "echo \"[Step 6.{$stepNum}] Completed successfully.\"\n\n";
+                    continue;
+                }
 
                 $commandsScript .= "echo \"[Step 6.{$stepNum}] Executing: {$escapedCmd}\"\n";
                 // Add superuser flag for composer
@@ -282,6 +289,7 @@ rollback() {
         systemctl reload nimbus-nginx 2>/dev/null || systemctl reload nginx 2>/dev/null || true
         
         echo "failed" > "\$STATUS_FILE"
+        chown www-data:www-data "\$STATUS_FILE" 2>/dev/null || true
         echo ""
         echo "AUTOMATIC ROLLBACK COMPLETE. PANEL RESTORED TO PRE-UPDATE STATE."
         rm -rf "\$STAGING_DIR" "\$ZIP_FILE" 2>/dev/null || true
@@ -404,6 +412,7 @@ ln -sf "\$PANEL_DIR/bin/nimbus-rollback" /usr/local/bin/nimbus-rollback 2>/dev/n
 
 # Record current version
 echo "\$TARGET_VERSION" > "\$PANEL_DIR/VERSION"
+chown www-data:www-data "\$PANEL_DIR/VERSION" 2>/dev/null || true
 
 # Cleanup staging files
 rm -rf "\$STAGING_DIR" "\$ZIP_FILE" 2>/dev/null || true
@@ -411,6 +420,7 @@ rm -rf "\$STAGING_DIR" "\$ZIP_FILE" 2>/dev/null || true
 # Clear rollback trap and mark status as done
 trap - EXIT
 echo "done" > "\$STATUS_FILE"
+chown www-data:www-data "\$STATUS_FILE" 2>/dev/null || true
 
 echo "Permissions finalized and v\$TARGET_VERSION registered."
 echo ""
@@ -419,24 +429,34 @@ echo "Update completed successfully to v\$TARGET_VERSION!"
 echo "Timestamp: \$(date '+%Y-%m-%d %H:%M:%S')"
 echo "================================================================"
 
-# Gracefully reload background services asynchronously in a detached subshell
-(
-    sleep 1
-    systemctl reload nimbus-php-fpm 2>/dev/null || systemctl restart nimbus-php-fpm 2>/dev/null || systemctl reload php8.3-fpm 2>/dev/null || systemctl restart php8.3-fpm 2>/dev/null || true
-    systemctl reload nimbus-nginx 2>/dev/null || systemctl reload nginx 2>/dev/null || true
-    if command -v supervisorctl >/dev/null 2>&1; then
-        supervisorctl restart nimbus-worker:* 2>/dev/null || true
-    fi
-    php "\$PANEL_DIR/artisan" queue:restart 2>/dev/null || true
-) >/dev/null 2>&1 &
+# Gracefully reload background services (safe because updater runs in its own transient systemd unit)
+sleep 1
+systemctl reload nimbus-php-fpm 2>/dev/null || systemctl restart nimbus-php-fpm 2>/dev/null || systemctl reload php8.3-fpm 2>/dev/null || systemctl restart php8.3-fpm 2>/dev/null || true
+systemctl reload nimbus-nginx 2>/dev/null || systemctl reload nginx 2>/dev/null || true
+if command -v supervisorctl >/dev/null 2>&1; then
+    supervisorctl restart nimbus-worker:* 2>/dev/null || true
+fi
+php "\$PANEL_DIR/artisan" queue:restart 2>/dev/null || true
 BASH;
 
             $tempScript = "/tmp/nimbus_ota_update.sh";
             file_put_contents($tempScript, $script);
             chmod($tempScript, 0755);
 
-            // Execute in detached session with setsid so service reloads do not terminate this process
-            exec("setsid nohup sudo bash {$tempScript} > /dev/null 2>&1 &");
+            // Launch in an isolated transient systemd unit so `systemctl restart nimbus-php-fpm`
+            // never kills the updater via nimbus-php-fpm.service's cgroup. Fallback to setsid/nohup.
+            $unitName = 'nimbus-ota-update-' . time();
+            $launchCmd = sprintf(
+                'if command -v systemd-run >/dev/null 2>&1; then ' .
+                'sudo systemd-run --no-block --collect --unit=%s --description="Nimbus Safe OTA Update" /bin/bash %s >/dev/null 2>&1 || ' .
+                'setsid nohup sudo /bin/bash %s >/dev/null 2>&1 & ' .
+                'else setsid nohup sudo /bin/bash %s >/dev/null 2>&1 & fi',
+                escapeshellarg($unitName),
+                escapeshellarg($tempScript),
+                escapeshellarg($tempScript),
+                escapeshellarg($tempScript)
+            );
+            exec($launchCmd);
 
             return response()->json([
                 'success' => true,

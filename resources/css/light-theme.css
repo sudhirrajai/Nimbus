@@ -263,3 +263,116 @@ body:not(.dark-version) .expand-all-btn.is-expanded {
 .subdomain-row {
   animation: nimbusSubdomainReveal 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+/* 5. Git Deployment Repository Type Selection Cards - Light Mode
+   Overrides `.card { border: ... !important; background: ... !important; }`
+   in app.css so the selected Public / Private card is unmistakably highlighted. */
+.card.repo-type-card {
+  position: relative;
+}
+
+.repo-type-check {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.repo-type-check i {
+  font-size: 22px;
+}
+
+body:not(.dark-version) .card.repo-type-card.is-selected,
+body:not(.dark-version) .card.repo-type-card.is-selected:hover,
+body:not(.dark-version) .card.repo-type-card.border-dark,
+body:not(.dark-version) .card.repo-type-card.border-dark:hover {
+  border: 2px solid #10b981 !important;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.09) 0%, rgba(255, 255, 255, 0.96) 100%) !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16), 0 10px 24px -6px rgba(16, 185, 129, 0.18) !important;
+}
+
+body:not(.dark-version) .card.repo-type-card.is-selected .repo-type-icon,
+body:not(.dark-version) .card.repo-type-card.is-selected .repo-type-check,
+body:not(.dark-version) .card.repo-type-card.border-dark .repo-type-icon {
+  color: #059669 !important;
+}
+
+body:not(.dark-version) .card.repo-type-card.is-selected h6,
+body:not(.dark-version) .card.repo-type-card.border-dark h6 {
+  color: #065f46 !important;
+}
+
+/* 6. Updates Page Visibility Fixes - Light Mode (Strictly scoped to .updates-page-wrapper)
+   Preserves the dark/emerald hero banner gradient against `.card { background: var(--glass-bg-light) !important; }`
+   in app.css so white hero text, pills, and action button remain crisp and readable. */
+body:not(.dark-version) .updates-page-wrapper .card.header-hero-card.hero-normal,
+body:not(.dark-version) .updates-page-wrapper .card.header-hero-card.hero-normal:hover {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 52%, #0f172a 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+  box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.2) !important;
+}
+
+body:not(.dark-version) .updates-page-wrapper .card.header-hero-card.hero-update,
+body:not(.dark-version) .updates-page-wrapper .card.header-hero-card.hero-update:hover {
+  background: linear-gradient(135deg, #064e3b 0%, #047857 48%, #0f172a 100%) !important;
+  border: 1px solid rgba(52, 211, 153, 0.4) !important;
+  color: #ffffff !important;
+  box-shadow: 0 22px 48px -12px rgba(6, 78, 59, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.25) !important;
+}
+
+body:not(.dark-version) .updates-page-wrapper .header-hero-card h4,
+body:not(.dark-version) .updates-page-wrapper .header-hero-card .hero-icon-box,
+body:not(.dark-version) .updates-page-wrapper .header-hero-card .hero-pill-badge,
+body:not(.dark-version) .updates-page-wrapper .header-hero-card .btn-hero-check {
+  color: #ffffff !important;
+}
+
+body:not(.dark-version) .updates-page-wrapper .header-hero-card .text-white-60 {
+  color: rgba(255, 255, 255, 0.75) !important;
+}
+
+body:not(.dark-version) .updates-page-wrapper .header-hero-card .text-white-70 {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+body:not(.dark-version) .updates-page-wrapper .header-hero-card .hero-pill-success {
+  background: rgba(16, 185, 129, 0.24) !important;
+  border-color: rgba(52, 211, 153, 0.5) !important;
+  color: #a7f3d0 !important;
+}
+
+body:not(.dark-version) .updates-page-wrapper .header-hero-card .hero-pill-update {
+  background: rgba(5, 150, 105, 0.4) !important;
+  border-color: rgba(110, 231, 183, 0.55) !important;
+  color: #d1fae5 !important;
+}
+
+body:not(.dark-version) .updates-page-wrapper .card.safe-banner-card {
+  background: linear-gradient(135deg, rgba(240, 253, 244, 0.92) 0%, rgba(236, 253, 245, 0.82) 100%) !important;
+  border: 1px solid rgba(16, 185, 129, 0.28) !important;
+}
+
+body:not(.dark-version) .updates-page-wrapper .card.terminal-card {
+  background: #090d16 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #f8fafc !important;
+}
+
+/* 7. Readable Code Tags Inside Colored Alerts (Cron Schedule Preview, Supervisor Note, etc.) */
+.alert.alert-info code,
+.alert.alert-primary code,
+.alert.alert-success code,
+.alert.alert-danger code,
+.alert.alert-warning code {
+  color: #ffffff !important;
+  background-color: rgba(15, 23, 42, 0.26) !important;
+  padding: 2px 8px !important;
+  border-radius: 6px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em;
+}

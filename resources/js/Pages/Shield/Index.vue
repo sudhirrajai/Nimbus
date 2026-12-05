@@ -889,14 +889,22 @@
                                         </div>
                                         
                                         <div class="mb-4" :class="{ 'opacity-5': !stats.auto_scan_enabled }">
-                                            <label class="text-sm font-weight-bold mb-1 d-block">Preferred Scan Time (24h format)</label>
-                                            <div class="d-flex align-items-center gap-2">
-                                                <input type="time" v-model="stats.auto_scan_time" class="form-control border px-2 w-25" :disabled="!stats.auto_scan_enabled">
-                                                <span class="text-xs text-secondary">Server time: {{ formatTime(new Date()) }}</span>
+                                            <label class="text-sm font-weight-bold mb-1 d-block">
+                                                Preferred Scan Time (24h &middot; {{ stats.panel_timezone || 'UTC' }})
+                                            </label>
+                                            <div class="d-flex align-items-center flex-wrap gap-2">
+                                                <input type="time" v-model="stats.auto_scan_time" class="form-control border px-2" style="max-width: 160px;" :disabled="!stats.auto_scan_enabled">
+                                                <span class="badge bg-light text-dark border font-monospace text-xs px-2.5 py-2">
+                                                    <i class="material-symbols-rounded text-xs align-middle me-1 text-primary">schedule</i>
+                                                    {{ previewUtcScanTime }} UTC
+                                                </span>
+                                                <span class="text-xs text-secondary">
+                                                    Current ({{ stats.panel_timezone || 'UTC' }}): <strong>{{ currentPanelTime }}</strong>
+                                                </span>
                                             </div>
-                                            <p class="text-xs text-secondary mt-2">
-                                                <i class="material-symbols-rounded text-xs me-1">info</i>
-                                                We recommend scheduling scans during low-traffic periods (e.g., 03:00 AM).
+                                            <p class="text-xs text-secondary mt-2 mb-0">
+                                                <i class="material-symbols-rounded text-xs me-1 align-middle">info</i>
+                                                Set time in your Panel Settings timezone (<strong>{{ stats.panel_timezone || 'UTC' }}</strong>). It is automatically converted and saved as <strong>{{ previewUtcScanTime }} UTC</strong> for the server scheduler.
                                             </p>
                                         </div>
 
@@ -1394,11 +1402,51 @@ const stats = ref({
     install_status: 'idle',
     auto_scan_enabled: false,
     auto_scan_time: '03:00',
+    auto_scan_time_utc: '03:00',
+    panel_timezone: 'UTC',
     auto_quarantine: false,
     email_alerts: false,
     alert_emails: '',
     ignored_policy: 'flag_only',
     excluded_paths: "graphify-out\n.npm\n.cache\ncache\ncomposer.phar"
+})
+
+const getTimezoneOffsetMinutes = (tz) => {
+    try {
+        const now = new Date()
+        const utcDate = new Date(now.toLocaleString('en-US', { timeZone: 'UTC' }))
+        const tzDate = new Date(now.toLocaleString('en-US', { timeZone: tz || 'UTC' }))
+        return Math.round((tzDate.getTime() - utcDate.getTime()) / 60000)
+    } catch {
+        return 0
+    }
+}
+
+const previewUtcScanTime = computed(() => {
+    const raw = stats.value.auto_scan_time || '03:00'
+    const parts = raw.split(':').map(Number)
+    if (parts.length < 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) {
+        return stats.value.auto_scan_time_utc || '03:00'
+    }
+    const offsetMins = getTimezoneOffsetMinutes(stats.value.panel_timezone || 'UTC')
+    let totalUtcMins = (parts[0] * 60 + parts[1] - offsetMins) % 1440
+    if (totalUtcMins < 0) totalUtcMins += 1440
+    const hh = String(Math.floor(totalUtcMins / 60)).padStart(2, '0')
+    const mm = String(totalUtcMins % 60).padStart(2, '0')
+    return `${hh}:${mm}`
+})
+
+const currentPanelTime = computed(() => {
+    try {
+        return new Date().toLocaleTimeString('en-GB', {
+            timeZone: stats.value.panel_timezone || 'UTC',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        })
+    } catch {
+        return formatTime(new Date())
+    }
 })
 
 const savingSettings = ref(false)
@@ -1415,6 +1463,9 @@ const saveSecuritySettings = async () => {
             excluded_paths: stats.value.excluded_paths
         })
         if (response.data.success) {
+            if (response.data.auto_scan_time_utc) {
+                stats.value.auto_scan_time_utc = response.data.auto_scan_time_utc
+            }
             showNotification(response.data.message, 'success')
         }
     } catch (error) {

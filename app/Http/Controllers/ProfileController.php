@@ -205,13 +205,16 @@ class ProfileController extends Controller
      */
     public function settings()
     {
+        $user = Auth::user();
         $versionFile = base_path('VERSION');
         $panelVersion = file_exists($versionFile) ? trim(file_get_contents($versionFile)) : '1.0.0';
         
         return Inertia::render('Settings/Index', [
             'panelVersion' => $panelVersion,
             'laravelVersion' => app()->version(),
-            'phpVersion' => PHP_VERSION
+            'phpVersion' => PHP_VERSION,
+            'twoFactorEnabled' => $user ? $user->hasTwoFactorEnabled() : false,
+            'twoFactorConfirmedAt' => $user?->two_factor_confirmed_at?->toDateTimeString(),
         ]);
     }
 

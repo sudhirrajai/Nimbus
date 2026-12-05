@@ -836,8 +836,32 @@
                       <i class="material-symbols-rounded text-xs align-middle me-1 text-primary">terminal</i>{{ sqlResult.executed_sql }}
                     </span>
                   </div>
-                  <span v-if="sqlResult.type === 'select'" class="text-xs font-weight-bold text-dark">{{ sqlResult.count }} rows returned</span>
-                  <span v-else-if="sqlResult.type === 'affected'" class="text-xs font-weight-bold text-dark">{{ sqlResult.affected_rows }} rows affected</span>
+                  <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span v-if="sqlResult.type === 'select'" class="text-xs font-weight-bold text-dark">{{ sqlResult.count }} rows returned</span>
+                    <span v-else-if="sqlResult.type === 'affected'" class="text-xs font-weight-bold text-dark">{{ sqlResult.affected_rows }} rows affected</span>
+                    <template v-if="sqlResult.type === 'select' && sqlResult.rows && sqlResult.rows.length > 0">
+                      <button
+                        type="button"
+                        class="btn btn-xs btn-outline-success mb-0 d-inline-flex align-items-center gap-1"
+                        @click="exportSqlResultCsv"
+                        title="Export SELECT query results to CSV"
+                      >
+                        <i class="material-symbols-rounded text-xs">download</i>
+                        <span>Export CSV</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-xs btn-outline-danger mb-0 d-inline-flex align-items-center gap-1"
+                        @click="exportSqlResultPdf"
+                        :disabled="exportingSqlPdf"
+                        title="Export SELECT query results to PDF"
+                      >
+                        <span v-if="exportingSqlPdf" class="spinner-border spinner-border-sm" style="width: 11px; height: 11px;"></span>
+                        <i v-else class="material-symbols-rounded text-xs">picture_as_pdf</i>
+                        <span>{{ exportingSqlPdf ? 'Exporting...' : 'Export PDF' }}</span>
+                      </button>
+                    </template>
+                  </div>
                 </div>
 
                 <!-- SELECT Grid Result -->
@@ -1898,6 +1922,7 @@ const sqlQuery = ref('')
 const sqlTextarea = ref(null)
 const sqlResult = ref(null)
 const executingSql = ref(false)
+const exportingSqlPdf = ref(false)
 const showSqlHistoryDrawer = ref(false)
 const sqlHistory = ref([])
 const explainingSql = ref(false)
@@ -2653,6 +2678,139 @@ const runQuery = async () => {
     }
   } finally {
     executingSql.value = false
+  }
+}
+
+const getSqlExportTimestamp = () => {
+  const now = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+}
+
+const formatSqlExportCell = (val) => {
+  if (val === null || val === undefined) return ''
+  if (typeof val === 'object') {
+    try { return JSON.stringify(val) } catch { return String(val) }
+  }
+  return String(val)
+}
+
+const exportSqlResultCsv = () => {
+  if (!sqlResult.value || sqlResult.value.type !== 'select' || !sqlResult.value.rows?.length) {
+    showAlert('warning', 'No SELECT query rows available to export')
+    return
+  }
+
+  const columns = sqlResult.value.columns || Object.keys(sqlResult.value.rows[0] || {})
+  const escapeCsv = (val) => {
+    const str = formatSqlExportCell(val)
+    if (/[",\r\n]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`
+    }
+    return str
+  }
+
+  const lines = [
+    columns.map(escapeCsv).join(','),
+    ...sqlResult.value.rows.map((row) => columns.map((col) => escapeCsv(row[col])).join(','))
+  ]
+
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${props.database}_query_${getSqlExportTimestamp()}.csv`
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+  showAlert('success', `Exported ${sqlResult.value.rows.length} rows to CSV`)
+}
+
+const exportSqlResultPdf = async () => {
+  if (!sqlResult.value || sqlResult.value.type !== 'select' || !sqlResult.value.rows?.length) {
+    showAlert('warning', 'No SELECT query rows available to export')
+    return
+  }
+
+  exportingSqlPdf.value = true
+  try {
+    const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+      import('jspdf'),
+      import('jspdf-autotable')
+    ])
+
+    const columns = sqlResult.value.columns || Object.keys(sqlResult.value.rows[0] || {})
+    const rows = sqlResult.value.rows
+    const orientation = columns.length > 5 ? 'landscape' : 'portrait'
+    const doc = new jsPDF({ orientation, unit: 'mm', format: 'a4' })
+
+    const pageWidth = doc.internal.pageSize.getWidth()
+    const marginX = 10
+
+    doc.setFontSize(13)
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(15, 23, 42)
+    doc.text(`SQL Query Export — ${props.database}`, marginX, 13)
+
+    doc.setFontSize(8.5)
+    doc.setFont('helvetica', 'normal')
+    doc.setTextColor(100, 116, 139)
+    const engineLabel = props.engine === 'postgres' ? 'PostgreSQL' : 'MySQL'
+    const metaLine = `Engine: ${engineLabel}   |   Rows: ${rows.length}   |   Exported: ${new Date().toLocaleString()}`
+    doc.text(metaLine, marginX, 18.5)
+
+    let startY = 23
+    const rawSql = (sqlResult.value.executed_sql || sqlQuery.value || '').replace(/\s+/g, ' ').trim()
+    if (rawSql) {
+      const clippedSql = rawSql.length > 260 ? rawSql.slice(0, 260) + '...' : rawSql
+      doc.setFont('courier', 'normal')
+      doc.setFontSize(7.5)
+      doc.setTextColor(51, 65, 85)
+      const sqlLines = doc.splitTextToSize(`SQL: ${clippedSql}`, pageWidth - marginX * 2)
+      doc.text(sqlLines, marginX, 23)
+      startY = 23 + sqlLines.length * 3.5 + 2
+    }
+
+    const body = rows.map((row) =>
+      columns.map((col) => (row[col] === null || row[col] === undefined ? 'NULL' : formatSqlExportCell(row[col])))
+    )
+
+    autoTable(doc, {
+      head: [columns],
+      body,
+      startY,
+      margin: { left: marginX, right: marginX, bottom: 12 },
+      styles: {
+        fontSize: columns.length > 9 ? 6.5 : (columns.length > 6 ? 7.5 : 8),
+        cellPadding: 2,
+        overflow: 'linebreak',
+        textColor: [30, 41, 59]
+      },
+      headStyles: {
+        fillColor: [16, 185, 129],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold'
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252]
+      },
+      didDrawPage: (data) => {
+        const pageHeight = doc.internal.pageSize.getHeight()
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(7.5)
+        doc.setTextColor(148, 163, 184)
+        doc.text(`Nimbus Control Panel  •  Page ${data.pageNumber}`, marginX, pageHeight - 5)
+      }
+    })
+
+    doc.save(`${props.database}_query_${getSqlExportTimestamp()}.pdf`)
+    showAlert('success', `Exported ${rows.length} rows to PDF`)
+  } catch (err) {
+    console.error('PDF export failed:', err)
+    showAlert('danger', 'Failed to export PDF: ' + (err.message || 'Unknown error'))
+  } finally {
+    exportingSqlPdf.value = false
   }
 }
 

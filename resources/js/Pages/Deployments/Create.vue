@@ -159,11 +159,14 @@
                 <div class="row g-3">
                   <div class="col-6">
                     <div class="card h-100 cursor-pointer repo-type-card"
-                      :class="{ 'border-dark border-2': form.repo_type === 'public' }"
+                      :class="{ 'is-selected border-dark border-2': form.repo_type === 'public' }"
                       @click="form.repo_type = 'public'"
                     >
+                      <span v-if="form.repo_type === 'public'" class="repo-type-check" aria-hidden="true">
+                        <i class="material-symbols-rounded">check_circle</i>
+                      </span>
                       <div class="card-body text-center py-4">
-                        <i class="material-symbols-rounded mb-2" style="font-size: 48px;">public</i>
+                        <i class="material-symbols-rounded mb-2 repo-type-icon" style="font-size: 48px;">public</i>
                         <h6 class="mb-1">Public</h6>
                         <p class="text-sm text-secondary mb-0">Anyone can see this repository</p>
                       </div>
@@ -171,11 +174,14 @@
                   </div>
                   <div class="col-6">
                     <div class="card h-100 cursor-pointer repo-type-card"
-                      :class="{ 'border-dark border-2': form.repo_type === 'private' }"
+                      :class="{ 'is-selected border-dark border-2': form.repo_type === 'private' }"
                       @click="form.repo_type = 'private'"
                     >
+                      <span v-if="form.repo_type === 'private'" class="repo-type-check" aria-hidden="true">
+                        <i class="material-symbols-rounded">check_circle</i>
+                      </span>
                       <div class="card-body text-center py-4">
-                        <i class="material-symbols-rounded mb-2" style="font-size: 48px;">lock</i>
+                        <i class="material-symbols-rounded mb-2 repo-type-icon" style="font-size: 48px;">lock</i>
                         <h6 class="mb-1">Private</h6>
                         <p class="text-sm text-secondary mb-0">Requires authentication token</p>
                       </div>

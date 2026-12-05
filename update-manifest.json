@@ -1,10 +1,13 @@
 {
-  "version": "1.2.7",
-  "release_date": "2026-11-29",
-  "sha256": "3d56267abe3871e4d3f3677ce13dfae0ef902b585a56f5986458465a075fbe06",
+  "version": "1.2.8",
+  "release_date": "2026-12-05",
+  "sha256": "d64ef7423ae55cc4c9c0491b5a1760974f5682713d0ae8e5bedd1740da6d28d3",
   "changelog": [
-    "Modals: Removed conflicting app.css modal overrides so modals.css is the single source of truth; centered all modals across every page inside the visible content area beside the desktop sidebar with balanced spacing and viewport-bounded internal scrolling",
-    "Modals: Global Escape key and overlay click-outside dismissal across all pages, plus fixed Supervisor Teleported modals"
+    "Shield: Auto-scan time picker now uses your Panel Settings timezone (e.g. Asia/Kolkata) with live UTC conversion preview and stores UTC in DB for deterministic scheduling",
+    "Database Engine: Added Export CSV and Export PDF buttons for raw SELECT SQL query results (MySQL & PostgreSQL)",
+    "OTA Updates: Isolated update script in a transient systemd unit (systemd-run) and deferred PHP-FPM restart so updates never hang mid-pipeline",
+    "Settings: Replaced Two-Factor Authentication 'Coming soon' placeholder with live 2FA status badge and Manage/Enable 2FA link",
+    "UI / Dark & Light Mode: Fixed Updates page hero & cards visibility, Git Deployment repo-type selection highlight, Nginx compression pills, PHP tabs & quick settings, Node Refresh button, Backups banners/tabs/alerts, FTP/Supervisor/Cron modals"
   ],
   "commands": [
     "php artisan migrate --force",

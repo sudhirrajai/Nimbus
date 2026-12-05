@@ -21,6 +21,43 @@ class ShieldController extends Controller
         return Inertia::render('Shield/Index');
     }
 
+    /**
+     * Resolve the configured Panel Settings timezone (fallback UTC)
+     */
+    private function getPanelTimezone(): string
+    {
+        $tz = Setting::where('key', 'timezone')->value('value') ?: config('app.timezone', 'UTC');
+        return in_array($tz, timezone_identifiers_list(), true) ? $tz : 'UTC';
+    }
+
+    /**
+     * Convert HH:MM from panel timezone to UTC HH:MM for DB storage
+     */
+    private function convertPanelTimeToUtc(string $time, string $tz): string
+    {
+        try {
+            return \Illuminate\Support\Carbon::createFromFormat('H:i', $time, $tz)
+                ->setTimezone('UTC')
+                ->format('H:i');
+        } catch (\Throwable $e) {
+            return $time;
+        }
+    }
+
+    /**
+     * Convert stored UTC HH:MM to panel timezone HH:MM for frontend display
+     */
+    private function convertUtcToPanelTime(string $time, string $tz): string
+    {
+        try {
+            return \Illuminate\Support\Carbon::createFromFormat('H:i', $time, 'UTC')
+                ->setTimezone($tz)
+                ->format('H:i');
+        } catch (\Throwable $e) {
+            return $time;
+        }
+    }
+
     public function updateSettings(Request $request)
     {
         $request->validate([
@@ -34,13 +71,16 @@ class ShieldController extends Controller
         ]);
 
         try {
+            $panelTz = $this->getPanelTimezone();
+            $utcScanTime = $this->convertPanelTimeToUtc($request->auto_scan_time, $panelTz);
+
             Setting::updateOrCreate(
                 ['key' => 'shield_auto_scan'],
                 ['value' => $request->auto_scan_enabled ? '1' : '0']
             );
             Setting::updateOrCreate(
                 ['key' => 'shield_auto_scan_time'],
-                ['value' => $request->auto_scan_time]
+                ['value' => $utcScanTime]
             );
             Setting::updateOrCreate(
                 ['key' => 'shield_auto_quarantine'],
@@ -67,7 +107,9 @@ class ShieldController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Security settings updated successfully'
+                'message' => "Security settings updated (daily scan at {$request->auto_scan_time} {$panelTz} / {$utcScanTime} UTC)",
+                'auto_scan_time_utc' => $utcScanTime,
+                'panel_timezone' => $panelTz
             ]);
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
@@ -84,6 +126,10 @@ class ShieldController extends Controller
                 ->orderBy('detected_at', 'desc')
                 ->get();
 
+            $panelTz = $this->getPanelTimezone();
+            $storedUtcScanTime = Setting::where('key', 'shield_auto_scan_time')->value('value') ?: '03:00';
+            $localScanTime = $this->convertUtcToPanelTime($storedUtcScanTime, $panelTz);
+
             $lastScan = SecurityThreat::max('detected_at');
             $stats = [
                 'active_threats' => SecurityThreat::where('status', 'detected')->count(),
@@ -95,7 +141,9 @@ class ShieldController extends Controller
                 'tools_installed' => $this->checkToolsInstalled(),
                 'install_status' => Setting::where('key', 'shield_install_status')->value('value') ?: 'idle',
                 'auto_scan_enabled' => Setting::where('key', 'shield_auto_scan')->value('value') === '1',
-                'auto_scan_time' => Setting::where('key', 'shield_auto_scan_time')->value('value') ?: '03:00',
+                'auto_scan_time' => $localScanTime,
+                'auto_scan_time_utc' => $storedUtcScanTime,
+                'panel_timezone' => $panelTz,
                 'auto_quarantine' => Setting::where('key', 'shield_auto_quarantine')->value('value') === '1',
                 'email_alerts' => Setting::where('key', 'shield_email_alerts')->value('value') === '1',
                 'alert_emails' => Setting::where('key', 'shield_alert_emails')->value('value') ?: '',

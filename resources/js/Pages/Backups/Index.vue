@@ -63,8 +63,8 @@
       <!-- Live In-Progress Active Backup Banner -->
       <div class="row mb-4" v-if="activeRunningBackup">
         <div class="col-12">
-          <div class="card text-white shadow-dark border-radius-lg overflow-hidden position-relative p-3"
-               style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border: 1px solid rgba(56, 189, 248, 0.4);">
+          <div class="card bg-gradient-dark text-white shadow-dark border-radius-lg overflow-hidden position-relative p-3"
+               style="border: 1px solid rgba(56, 189, 248, 0.4);">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
               <div class="d-flex align-items-center gap-3">
                 <div class="spinner-border text-info" style="width: 2.2rem; height: 2.2rem;" role="status">
@@ -705,7 +705,7 @@
       <div v-if="activeTab === 'destinations'" class="row">
         <div class="col-12">
           <!-- Info / Explainer Banner -->
-          <div class="card mb-4 border-0 shadow-sm" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white;">
+          <div class="card bg-gradient-dark mb-4 border-0 shadow-sm text-white">
             <div class="card-body p-4">
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
                 <div class="d-flex align-items-center gap-3">

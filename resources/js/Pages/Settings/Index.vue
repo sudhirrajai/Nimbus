@@ -121,12 +121,24 @@
                                 <small class="text-muted">How long before you're automatically logged out</small>
                             </div>
                             <div class="mb-3">
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" id="twoFactor" disabled>
-                                    <label class="form-check-label" for="twoFactor">
-                                        <strong>Two-Factor Authentication</strong><br>
-                                        <small class="text-muted">Coming soon</small>
-                                    </label>
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                    <div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <strong>Two-Factor Authentication</strong>
+                                            <span class="badge badge-sm" :class="twoFactorEnabled ? 'bg-gradient-success' : 'bg-gradient-secondary'">
+                                                {{ twoFactorEnabled ? 'Enabled' : 'Disabled' }}
+                                            </span>
+                                        </div>
+                                        <small class="text-muted">
+                                            {{ twoFactorEnabled
+                                                ? 'Your account is protected with an authenticator app (TOTP).'
+                                                : 'Add an extra layer of security using an authenticator app.' }}
+                                        </small>
+                                    </div>
+                                    <a href="/profile" class="btn btn-sm mb-0" :class="twoFactorEnabled ? 'btn-outline-dark' : 'bg-gradient-dark'">
+                                        <i class="material-symbols-rounded text-sm me-1">{{ twoFactorEnabled ? 'verified_user' : 'security' }}</i>
+                                        {{ twoFactorEnabled ? 'Manage 2FA' : 'Enable 2FA' }}
+                                    </a>
                                 </div>
                             </div>
                             <hr class="horizontal dark">
@@ -471,7 +483,9 @@ import { formatDateTime } from '@/utils/date'
 const props = defineProps({
     panelVersion: { type: String, default: '1.0.0' },
     laravelVersion: { type: String, default: '12.x' },
-    phpVersion: { type: String, default: '8.2' }
+    phpVersion: { type: String, default: '8.2' },
+    twoFactorEnabled: { type: Boolean, default: false },
+    twoFactorConfirmedAt: { type: String, default: null }
 })
 
 const settings = ref({

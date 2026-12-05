@@ -44,6 +44,7 @@ try {
 
 Schedule::command('shield:scan /var/www')
     ->dailyAt($scanTime)
+    ->timezone('UTC')
     ->when(function () {
         try {
             if (class_exists(Setting::class) && Schema::hasTable('settings')) {
